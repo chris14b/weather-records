@@ -121,6 +121,8 @@ export interface FactWhy {
   value: number;
   /** For a conditional fact, the forecast value. */
   forecast?: number;
+  /** For a conditional 7-day rain fact, the upper end of the forecast range (the summed 25% amounts). */
+  forecastUpper?: number;
   rank: number;
   /** Earlier comparable days with exactly the same value. */
   ties: number;

@@ -590,6 +590,9 @@ function explain(
     record:
       record === undefined ? null : { date: record.date, value: record.value },
     ...(fact.forecast === undefined ? {} : { forecast: fact.forecast }),
+    ...(fact.forecastUpper === undefined
+      ? {}
+      : { forecastUpper: fact.forecastUpper }),
     since: fact.since,
     leaders,
   };

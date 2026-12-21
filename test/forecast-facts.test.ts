@@ -257,6 +257,7 @@ describe("generateForecastFacts", () => {
       expect(find(facts, { status: "conditional" })).toMatchObject({
         value: 90.1,
         forecast: 70,
+        forecastUpper: 140,
         rank: 1,
         since: null,
       });

@@ -409,6 +409,18 @@ describe("sentence", () => {
         measure: "rain",
         status: "conditional",
         text: "the wettest since 2022",
+        why: { value: 90.1, forecast: 70, forecastUpper: 140 },
+      }),
+      "90.1\u00a0mm in [the 7 days to 16\u00a0November] (forecast 70\u2013140\u00a0mm) would make them the wettest since 2022",
+    ],
+    [
+      fact({
+        period: { kind: "rolling", days: 7 },
+        from: "2026-11-10",
+        date: "2026-11-16",
+        measure: "rain",
+        status: "conditional",
+        text: "the wettest since 2022",
         why: { value: 90.1, forecast: 70 },
       }),
       "90.1\u00a0mm in [the 7 days to 16\u00a0November] (forecast 70\u00a0mm) would make them the wettest since 2022",

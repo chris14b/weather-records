@@ -142,7 +142,7 @@ export type Phrased = Named &
     RecordFact,
     "status" | "text" | "measure" | "direction" | "comparison"
   > & {
-    why: Pick<FactWhy, "value" | "forecast">;
+    why: Pick<FactWhy, "value" | "forecast" | "forecastUpper">;
   };
 
 /**
@@ -365,6 +365,16 @@ function valueClause({ measure, period, direction, status, why }: Phrased) {
   return `at ${value}`;
 }
 
+function forecastRange(
+  measure: FactMeasure,
+  low: number,
+  high: number | undefined,
+): string {
+  if (high === undefined || high <= low) return amount(measure, low, true);
+  const humidity = isHumidity(measure);
+  return `${whole.format(Math.abs(low))}\u2013${whole.format(Math.abs(high))}${humidity ? "" : "\u00a0"}${units[measure]}`;
+}
+
 // "A low of 10 °C tonight (forecast 12 °C) would make it…". BOM's rain range ends at the
 // amount with a 25% chance, which a rain day's fact is ranked at: "The 24 hours to 9 am
 // Monday have a 25% chance of being the wettest since 4 November, with 20 mm or more".
@@ -396,7 +406,7 @@ function conditional(fact: Phrased, today: string): Sentence {
   return {
     before: `${what} ${preposition}`,
     subject: when,
-    after: ` (forecast ${amount(measure, forecast, true)}) would make ${them} ${fact.text}`,
+    after: ` (forecast ${forecastRange(measure, forecast, why.forecastUpper)}) would make ${them} ${fact.text}`,
   };
 }
 

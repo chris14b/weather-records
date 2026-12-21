@@ -256,7 +256,7 @@ Today's observed and daylight facts run strongest first, followed by its forecas
 - **Value**, with its unit from the measure: "with a top of 23.6 °C", "with a low of 11.6 °C", "with 49.6 mm", "up 6.7 °C" for a change, "at 79%", "with an average wind speed of 25.6 km/h", "with a gust of 85 km/h", "with an average top of 23.6 °C" for a period, and likewise "an average low", "an average temperature of 21.4 °C", "an average of 22.3 MJ/m² a day", "an average humidity of 63.5%", and "with 14 days" for rain days. Observed values show one decimal, apart from humidity and gusts, which BOM gives in whole numbers, and forecasts show whole degrees as BOM gives them.
 - **Provisional:** shown exactly like a confirmed fact, with no words and the same dot ("Observed" in the legend). The live feed is treated as fact.
 - **Partial:** worded like an observed fact, with no words of its own: "Today is the hottest day since February, with a top of 31.2 °C". Its dot is a ring with a smaller dot inside, an observed dot not yet filled out ("So far" in the legend). The headline has no dot, so a running headline has the mark and "So far" beneath it, with the ripple its dot would have in a list. Screen readers hear "So far" before the sentence.
-- **Conditional:** built around what it needs: "A low of 10 °C tonight (forecast 12 °C) would make it the coldest night in November since 2006", "A top of 36.6 °C on Thursday (forecast 35 °C) would make it…", "90.1 mm in the 7 days to Sunday (forecast 70 mm) would make them…". A single day's rain is a chance: "The 24 hours to 9 am Monday have a 25% chance of being the wettest since 4 November, with 20 mm or more".
+- **Conditional:** built around what it needs: "A low of 10 °C tonight (forecast 12 °C) would make it the coldest night in November since 2006", "A top of 36.6 °C on Thursday (forecast 35 °C) would make it…", "90.1 mm in the 7 days to Sunday (forecast 70–140 mm) would make them…". A single day's rain is a chance: "The 24 hours to 9 am Monday have a 25% chance of being the wettest since 4 November, with 20 mm or more".
 
 ### Standout marks
 
@@ -266,7 +266,7 @@ A marked dot has a steady glow, and every 6 seconds it sends out a thin ring tha
 
 Each fact also has a `why` for the site:
 
-- the value, rank, ties and days compared, and for a conditional fact the forecast value as `forecast` (its `value` is what the day would need)
+- the value, rank, ties and days compared, and for a conditional fact the forecast value as `forecast` (its `value` is what the day would need), plus `forecastUpper` for a 7-day rain fact's summed upper bound
 - the record start, missing days and gaps
 - the previous record holder (the best earlier comparable day)
 - the since day

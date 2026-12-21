@@ -65,6 +65,8 @@ export interface CandidateFact {
   beatenBy: DayValue | null;
   /** For a conditional fact, the forecast value; `value` is what the day would need to reach. */
   forecast?: number;
+  /** For a conditional 7-day rain fact, the upper end of the forecast range (the summed 25% amounts). */
+  forecastUpper?: number;
   /** For a partial fact, when its value was read, as an ISO instant. */
   observedAt?: string;
 }

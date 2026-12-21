@@ -285,7 +285,13 @@ function rainFacts(
       value === undefined
         ? undefined
         : ranker.rank({ ...run, value }, comparison, "highest");
-    if (value === undefined || conditional === undefined) return [fact];
+    if (
+      upperTotal === undefined ||
+      value === undefined ||
+      conditional === undefined
+    ) {
+      return [fact];
+    }
     return [
       fact,
       {
@@ -294,6 +300,7 @@ function rainFacts(
         value,
         status: "conditional",
         forecast: total,
+        forecastUpper: upperTotal,
       },
     ];
   });
