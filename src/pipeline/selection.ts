@@ -7,6 +7,7 @@ import {
   type FactMeasure,
   type FactWhy,
   type PageFacts,
+  type PastYearWhy,
   type Period,
   type RankedDay,
   type RecordFact,
@@ -548,6 +549,53 @@ function presentDaylight(candidate: DaylightCandidate): DaylightFact {
   };
 }
 
+function pickLeaders(ranked: readonly Spell[]): RankedDay[] {
+  // Overlapping runs of days share their rain, so each spell is counted by its best run.
+  const best: Spell[] = [];
+  for (const spell of ranked) {
+    if (best.length === leaderCount) break;
+    if (best.every((other) => !overlaps(other, spell))) best.push(spell);
+  }
+  const leaders: RankedDay[] = [];
+  for (const [index, { date: leaderDate, value }] of best.entries()) {
+    const previous = leaders[index - 1];
+    leaders.push({
+      date: leaderDate,
+      value,
+      rank: previous?.value === value ? previous.rank : index + 1,
+    });
+  }
+  return leaders;
+}
+
+function buildPastYearContext(
+  ranked: readonly Spell[],
+  fact: CandidateFact,
+): PastYearWhy | undefined {
+  if (fact.pastYear || fact.comparison !== "all" || fact.since === null) {
+    return undefined;
+  }
+  const yearStart = addDays(fact.date, -365);
+  if (fact.since.date <= yearStart) return undefined;
+  const recent = ranked.filter((spell) => spell.date > yearStart);
+  let better = 0;
+  let ties = 0;
+  for (const spell of recent) {
+    if (spell.date >= fact.from) continue;
+    if (beats(spell.value, fact.value, fact.direction)) better += 1;
+    else if (spell.value === fact.value) ties += 1;
+  }
+  const record = recent.find((spell) => spell.date < fact.from);
+  return {
+    rank: better + 1,
+    ties,
+    compared: recent.length,
+    record:
+      record === undefined ? null : { date: record.date, value: record.value },
+    leaders: pickLeaders(recent),
+  };
+}
+
 function explain(
   fact: CandidateFact,
   series: readonly Series[],
@@ -580,22 +628,9 @@ function explain(
         ? -1
         : 1,
   );
-  // Overlapping runs of days share their rain, so each spell is counted by its best run.
-  const best: Spell[] = [];
-  for (const spell of ranked) {
-    if (best.length === leaderCount) break;
-    if (best.every((other) => !overlaps(other, spell))) best.push(spell);
-  }
-  const leaders: RankedDay[] = [];
-  for (const [index, { date: leaderDate, value }] of best.entries()) {
-    const previous = leaders[index - 1];
-    leaders.push({
-      date: leaderDate,
-      value,
-      rank: previous?.value === value ? previous.rank : index + 1,
-    });
-  }
+  const leaders = pickLeaders(ranked);
   const record = ranked.find((spell) => spell.date < from);
+  const pastYearContext = buildPastYearContext(ranked, fact);
   return {
     value: fact.value,
     rank: fact.rank,
@@ -614,6 +649,7 @@ function explain(
       : { forecastUpper: fact.forecastUpper }),
     since: fact.since,
     leaders,
+    ...(pastYearContext === undefined ? {} : { pastYearContext }),
   };
 
   function comparables(source: Series, { period }: CandidateFact): Spell[] {

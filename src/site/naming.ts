@@ -366,7 +366,7 @@ function valueClause({ measure, period, direction, status, why }: Phrased) {
   return `at ${value}`;
 }
 
-function forecastRange(
+export function forecastRange(
   measure: FactMeasure,
   low: number,
   high: number | undefined,

@@ -1,4 +1,10 @@
-import type { Fact, FactsFile, ValueStatus } from "../shared/facts.ts";
+import type {
+  DaylightFact,
+  Fact,
+  FactsFile,
+  RecordFact,
+  ValueStatus,
+} from "../shared/facts.ts";
 import { locations, type Location } from "../shared/locations.ts";
 import {
   arrange,
@@ -29,6 +35,12 @@ import { type RainView, rainView } from "./rain.ts";
 import { factKey } from "./seen.ts";
 import { type Placed, type SwingView, swingView } from "./swing.ts";
 import { updateNote } from "./updates.ts";
+import {
+  barPercent,
+  daylightWhyView,
+  whyView,
+  type LeadersChart,
+} from "./why.ts";
 
 export type Children = (Node | string)[];
 
@@ -152,31 +164,337 @@ function phrase(
   ];
 }
 
+function leadersList(chart: LeadersChart): HTMLElement {
+  const rows: HTMLElement[] = chart.bars.map((bar) => {
+    const pct = barPercent(bar.value, chart.min, chart.max);
+    return element(
+      "li",
+      {
+        class: bar.isCurrent ? "leader-row current" : "leader-row",
+      },
+      [
+        element("span", { class: "leader-rank" }, [`#${String(bar.rank)}`]),
+        element("span", { class: "leader-date" }, [bar.dateLabel]),
+        element("span", { class: "leader-track", "aria-hidden": "true" }, [
+          element("span", {
+            class: bar.isCurrent ? "leader-bar current" : "leader-bar",
+            style: `width: ${pct.toFixed(1)}%`,
+          }),
+        ]),
+        element("span", { class: "leader-value" }, [bar.valueLabel]),
+      ],
+    );
+  });
+
+  if (chart.extraBar !== null) {
+    const extra = chart.extraBar;
+    const pct = barPercent(extra.value, chart.min, chart.max);
+    const barNodes: HTMLElement[] = [];
+    if (extra.forecastValue !== undefined) {
+      const fPct = barPercent(extra.forecastValue, chart.min, chart.max);
+      barNodes.push(
+        element("span", {
+          class: "leader-bar target",
+          style: `width: ${pct.toFixed(1)}%`,
+        }),
+        element("span", {
+          class: "leader-bar current",
+          style: `width: ${Math.max(4, fPct).toFixed(1)}%`,
+        }),
+      );
+    } else {
+      barNodes.push(
+        element("span", {
+          class: "leader-bar current",
+          style: `width: ${pct.toFixed(1)}%`,
+        }),
+      );
+    }
+    rows.push(
+      element("li", { class: "leader-row current extra" }, [
+        element("span", { class: "leader-rank" }, [
+          `#${extra.rank.toLocaleString("en-AU")}`,
+        ]),
+        element("span", { class: "leader-date" }, [extra.label]),
+        element(
+          "span",
+          { class: "leader-track", "aria-hidden": "true" },
+          barNodes,
+        ),
+        element("span", { class: "leader-value" }, [extra.valueLabel]),
+      ]),
+    );
+  }
+
+  return element(
+    "ol",
+    {
+      class: "leaders-list",
+      "aria-label": `${chart.title}. ${chart.note}.`,
+    },
+    rows,
+  );
+}
+
+let activeWhyDialog: HTMLDialogElement | undefined;
+
+function closeWhyDialog(): void {
+  if (activeWhyDialog === undefined) return;
+  const dialog = activeWhyDialog;
+  activeWhyDialog = undefined;
+  dialog.close();
+  dialog.remove();
+}
+
+function whyStat(
+  label: string,
+  primary: string,
+  secondary?: string | null,
+): HTMLElement {
+  return element("div", { class: "why-stat" }, [
+    element("dt", {}, [label]),
+    element("dd", { class: "why-stat-value" }, [primary]),
+    ...(secondary === undefined || secondary === null
+      ? []
+      : [element("dd", { class: "why-stat-note" }, [secondary])]),
+  ]);
+}
+
+function openDaylightDialog(
+  fact: DaylightFact,
+  today: string,
+  location: Location,
+): void {
+  closeWhyDialog();
+  const view = daylightWhyView(fact, location);
+  const { before, subject, after } = daylightSentence(fact, today);
+
+  const closeButton = element(
+    "button",
+    {
+      type: "button",
+      class: "why-close",
+      "aria-label": "Close details",
+    },
+    ["\u2715"],
+  );
+  closeButton.addEventListener("click", closeWhyDialog);
+
+  const heading = element("p", { id: "why-dialog-title", class: "why-title" }, [
+    before,
+    element("strong", {}, [subject]),
+    `${after}.`,
+  ]);
+
+  const rows = view.rows.map((row) => {
+    const pct = barPercent(row.value, view.min, view.max);
+    return element(
+      "li",
+      {
+        class: row.isCurrent
+          ? "leader-row daylight current"
+          : "leader-row daylight",
+      },
+      [
+        element("span", { class: "leader-date" }, [row.dateLabel]),
+        element("span", { class: "leader-track", "aria-hidden": "true" }, [
+          element("span", {
+            class: row.isCurrent ? "leader-bar current" : "leader-bar",
+            style: `width: ${pct.toFixed(1)}%`,
+          }),
+        ]),
+        element("span", { class: "leader-value" }, [row.valueLabel]),
+      ],
+    );
+  });
+
+  const dialog = element(
+    "dialog",
+    {
+      class: "glass why-dialog",
+      "data-type": "sun",
+      "data-status": "daylight",
+      "aria-labelledby": "why-dialog-title",
+    },
+    [
+      element("div", { class: "why-header" }, [
+        element("div", { class: "why-heading-wrap" }, [
+          element("div", { class: "why-badges" }, [
+            factMarker(fact),
+            element("span", { class: "why-status" }, [statusLabels.daylight]),
+          ]),
+          heading,
+        ]),
+        closeButton,
+      ]),
+      element("dl", { class: "why-stats" }, [
+        whyStat("Sunrise", view.sunriseLabel),
+        whyStat("Sunset", view.sunsetLabel),
+        whyStat("Daylight", view.daylightLabel),
+      ]),
+      element("div", { class: "why-chart-section" }, [
+        element("div", { class: "why-chart-head" }, [
+          element("span", { class: "why-chart-title" }, [view.title]),
+        ]),
+        element(
+          "ol",
+          { class: "leaders-list", "aria-label": view.title },
+          rows,
+        ),
+      ]),
+    ],
+  );
+
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) closeWhyDialog();
+  });
+  dialog.addEventListener("close", () => {
+    if (activeWhyDialog === dialog) activeWhyDialog = undefined;
+    dialog.remove();
+  });
+
+  document.body.append(dialog);
+  activeWhyDialog = dialog;
+  dialog.showModal();
+}
+
+function openWhyDialog(fact: RecordFact, today: string): void {
+  closeWhyDialog();
+  const view = whyView(fact);
+  const status = shown(fact);
+  const type = factType(fact);
+  const { before, subject, after } = sentence(fact, today);
+
+  const closeButton = element(
+    "button",
+    {
+      type: "button",
+      class: "why-close",
+      "aria-label": "Close details",
+    },
+    ["\u2715"],
+  );
+  closeButton.addEventListener("click", closeWhyDialog);
+
+  const heading = element("p", { id: "why-dialog-title", class: "why-title" }, [
+    before,
+    element("strong", {}, [subject]),
+    `${after}.`,
+  ]);
+
+  const stats: HTMLElement[] = [
+    ...(view.forecastLabel === null
+      ? []
+      : [whyStat("Forecast", view.forecastLabel, `Needs ${view.valueLabel}`)]),
+    ...(view.coverageLabel === null
+      ? []
+      : [whyStat("Coverage", view.coverageLabel)]),
+  ];
+
+  const dialog = element(
+    "dialog",
+    {
+      class: "glass why-dialog",
+      "data-type": type,
+      "data-status": status,
+      "aria-labelledby": "why-dialog-title",
+    },
+    [
+      element("div", { class: "why-header" }, [
+        element("div", { class: "why-heading-wrap" }, [
+          element("div", { class: "why-badges" }, [
+            factMarker(fact),
+            element("span", { class: "why-status" }, [statusLabels[status]]),
+            ...(view.observedLabel === null
+              ? []
+              : [
+                  element("span", { class: "why-observed" }, [
+                    view.observedLabel,
+                  ]),
+                ]),
+          ]),
+          heading,
+        ]),
+        closeButton,
+      ]),
+      ...(stats.length === 0
+        ? []
+        : [element("dl", { class: "why-stats" }, stats)]),
+      ...(view.chart.bars.length === 0 && view.chart.extraBar === null
+        ? []
+        : [
+            element("div", { class: "why-chart-section" }, [
+              element("div", { class: "why-chart-head" }, [
+                element("span", { class: "why-chart-title" }, [
+                  view.chart.title,
+                ]),
+                ...(view.chart.note === ""
+                  ? []
+                  : [
+                      element("span", { class: "why-chart-note" }, [
+                        view.chart.note,
+                      ]),
+                    ]),
+              ]),
+              leadersList(view.chart),
+            ]),
+          ]),
+    ],
+  );
+
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) closeWhyDialog();
+  });
+  dialog.addEventListener("close", () => {
+    if (activeWhyDialog === dialog) activeWhyDialog = undefined;
+    dialog.remove();
+  });
+
+  document.body.append(dialog);
+  activeWhyDialog = dialog;
+  dialog.showModal();
+}
+
 function factItem(
   fact: Fact,
   today: string,
+  location: Location,
   standout: number | undefined,
   isNew: boolean,
 ): HTMLElement {
   const status = shown(fact);
   const type = factType(fact);
-  return element(
-    "li",
+  const content: Children = [
+    factMarker(fact),
+    element("p", {}, [
+      ...(isNew ? [newBadge()] : []),
+      ...phrase(fact, today, standout, isNew),
+    ]),
+  ];
+  const attrs: Record<string, string> = {
+    class: "fact",
+    "data-status": status,
+    "data-type": type,
+    ...(isNew ? { "data-new": "" } : {}),
+    ...standoutAttributes(standout),
+  };
+  const trigger = element(
+    "button",
     {
-      class: "fact",
-      "data-status": status,
-      "data-type": type,
-      ...(isNew ? { "data-new": "" } : {}),
-      ...standoutAttributes(standout),
+      type: "button",
+      class: "fact-trigger",
+      "aria-haspopup": "dialog",
     },
-    [
-      factMarker(fact),
-      element("p", {}, [
-        ...(isNew ? [newBadge()] : []),
-        ...phrase(fact, today, standout, isNew),
-      ]),
-    ],
+    content,
   );
+  trigger.addEventListener("click", () => {
+    if (fact.kind === "daylight") {
+      openDaylightDialog(fact, today, location);
+    } else {
+      openWhyDialog(fact, today);
+    }
+  });
+  return element("li", attrs, [trigger]);
 }
 
 function standoutAttributes(
@@ -193,6 +511,7 @@ function factList(
   facts: readonly Fact[],
   page: Page,
   today: string,
+  location: Location,
   newKeys: ReadonlySet<string>,
   empty: string,
 ): HTMLElement {
@@ -204,6 +523,7 @@ function factList(
       factItem(
         fact,
         today,
+        location,
         page.standouts.get(fact),
         newKeys.has(factKey(fact)),
       ),
@@ -262,6 +582,7 @@ function collapsiblePanel(
   { id, title, facts, empty }: PanelSpec,
   page: Page,
   today: string,
+  location: Location,
   newKeys: ReadonlySet<string>,
 ): HTMLElement {
   const hasNew = facts.some((fact) => newKeys.has(factKey(fact)));
@@ -271,7 +592,7 @@ function collapsiblePanel(
       element("span", { class: "count" }, [String(facts.length)]),
       ...(hasNew ? [newBadge()] : []),
     ]),
-    factList(facts, page, today, newKeys, empty),
+    factList(facts, page, today, location, newKeys, empty),
   ]);
   details.open = yearOpen;
   details.addEventListener("toggle", () => {
@@ -283,6 +604,7 @@ function collapsiblePanel(
 function headline(
   page: Page,
   today: string,
+  location: Location,
   newKeys: ReadonlySet<string>,
   filter: FactFilter,
 ): Children {
@@ -325,7 +647,25 @@ function headline(
   ]);
   const size = headlineSize(fact.score);
   node.style.fontSize = `min(${String(size)}rem, ${String(size * 3.2)}vw)`;
-  return [lead, node];
+
+  const trigger = element(
+    "button",
+    {
+      type: "button",
+      class: "headline-trigger",
+      "aria-haspopup": "dialog",
+      "aria-label": "Show details for headline fact",
+    },
+    [node],
+  );
+  trigger.addEventListener("click", () => {
+    if (fact.kind === "daylight") {
+      openDaylightDialog(fact, today, location);
+    } else {
+      openWhyDialog(fact, today);
+    }
+  });
+  return [lead, trigger];
 }
 
 function controlsBar(
@@ -698,10 +1038,10 @@ export function render(
         "Today",
         element("span", { class: "date" }, [longDate(page.date)]),
       ]),
-      ...headline(page, today, newKeys, filter),
+      ...headline(page, today, location, newKeys, filter),
       ...(page.today.length === 0
         ? []
-        : [factList(page.today, page, today, newKeys, "")]),
+        : [factList(page.today, page, today, location, newKeys, "")]),
       ...(swing === undefined && rain === undefined
         ? []
         : [
@@ -711,7 +1051,7 @@ export function render(
             ]),
           ]),
     ]),
-    ...panelsFor(page, today, newKeys, filter),
+    ...panelsFor(page, today, location, newKeys, filter),
     footer(location, file.generatedAt, now),
   );
 }
@@ -719,6 +1059,7 @@ export function render(
 function panelsFor(
   page: Page,
   today: string,
+  location: Location,
   newKeys: ReadonlySet<string>,
   filter: FactFilter,
 ): HTMLElement[] {
@@ -729,11 +1070,13 @@ function panelsFor(
       "div",
       { class: "panels" },
       specs.map(({ id, title, facts, empty }) =>
-        panel(id, title, [factList(facts, page, today, newKeys, empty)]),
+        panel(id, title, [
+          factList(facts, page, today, location, newKeys, empty),
+        ]),
       ),
     ),
     ...(year === undefined
       ? []
-      : [collapsiblePanel(year, page, today, newKeys)]),
+      : [collapsiblePanel(year, page, today, location, newKeys)]),
   ];
 }

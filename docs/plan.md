@@ -18,30 +18,9 @@ The open tasks, in order of priority. Background and settled decisions are in [A
 
 ---
 
-## T26: Fact cards
-
-**Status:** todo
-
-**Goal:** Each fact as a card that can explain itself.
-
-- Scope: an expandable "why" on each card, from the fact's `why`: the value, its rank, ties and days compared, the previous record holder, the since, missing days and gaps, and for a conditional fact the forecast. Values in `facts.json` have no units; `amount` in `src/site/naming.ts` adds them from the measure.
-- Scope: a small chart of the why's `leaders` (the 10 best comparable days or periods), with the fact itself marked. Decide between hand-written SVG and a charting library, keeping the page light.
-- Done when: tests cover the formatting, and the cards have been checked in the browser for a day fact, a period fact, a forecast fact and a conditional fact.
-
-**Notes:**
-
-- Each fact is an `li.fact` built by `factItem` in `src/site/render.ts`, and the big fact by `headline`. Open the why without pushing the panels around much, e.g. as a popover over the glass.
-- A running fact (`status: "partial"`) has `observedAt`, the time its value was read, which the why can show ("31.2 °C by 2:30pm"), since the sentence doesn't.
-- A daylight fact (`kind: "daylight"`) has no `why`. Decide whether it needs one, e.g. its sunrise and sunset or the days around it, or no card at all.
-- For a real fact that sits close to the record (e.g. a rank 2 day), consider showing the gap to `why.record` inside the card ("0.3 °C short of the 25.7 °C record"), instead of standalone near-miss facts.
-
----
-
 ## T27: Finishing the site
 
 **Status:** todo
-
-**Depends on:** T26
 
 **Goal:** The site handles every location, state and screen well.
 

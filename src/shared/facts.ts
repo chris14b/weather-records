@@ -117,6 +117,15 @@ export interface RankedDay extends DayValue {
 /** Whether a fact's wording leads with its rank ("the 2nd hottest") or its since ("since 2018"). */
 export type Lead = "rank" | "since";
 
+/** Past-year ranking and top 10 attached to short-term facts on long-term series. */
+export interface PastYearWhy {
+  rank: number;
+  ties: number;
+  compared: number;
+  record: DayValue | null;
+  leaders: RankedDay[];
+}
+
 /**
  * The detail behind a fact, for its "why". Every period in it has the same kind as the
  * fact's, so each is named by its last day.
@@ -148,6 +157,8 @@ export interface FactWhy {
   since: DayValue | null;
   /** The best comparable days up to and including this one. */
   leaders: RankedDay[];
+  /** Past-year ranking and leaders for short-term "all"-series facts whose `since` is within the last year. */
+  pastYearContext?: PastYearWhy;
 }
 
 /** A fact chosen for the home page about how a day or period ranks among comparable ones. */
