@@ -279,7 +279,7 @@ describe("selectFacts", () => {
     expect(amongAllDays).toEqual([]);
   });
 
-  test("limits neither a day's facts nor a section's", () => {
+  test("keeps a section to its 10 highest-scoring facts, in display order", () => {
     const days = Array.from({ length: 8 }, (_, index) => ({
       date: addDays(latest, -20 + index),
       decline: index,
@@ -308,14 +308,16 @@ describe("selectFacts", () => {
       series: [hot, warm],
     });
 
-    expect(
-      pastMonth.filter(({ measure }) => measure === "maxTemp"),
-    ).toHaveLength(8);
-    expect(
-      pastMonth.filter(({ measure }) => measure === "minTemp"),
-    ).toHaveLength(8);
+    expect(pastMonth).toHaveLength(10);
+    // The five highest-ranked days for each measure win, and stay newest first.
+    expect(pastMonth.map(({ date }) => date)).toEqual(
+      pastMonth.map(({ date }) => date).toSorted((a, b) => b.localeCompare(a)),
+    );
     expect(pastMonth.filter(({ date }) => date === days[0]?.date)).toHaveLength(
       2,
+    );
+    expect(pastMonth.filter(({ date }) => date === days[7]?.date)).toHaveLength(
+      0,
     );
   });
 

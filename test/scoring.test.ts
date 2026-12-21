@@ -188,6 +188,17 @@ describe("scoreFact", () => {
     );
   });
 
+  test("scores a rolling stretch slightly lower than an equally rare single day", () => {
+    const day = { rank: 1, compared: 5000 };
+
+    expect(score({ ...day, period: { kind: "rolling", days: 3 } })).toBeCloseTo(
+      score(day) * 0.9,
+    );
+    expect(score({ ...day, period: { kind: "rolling", days: 7 } })).toBeCloseTo(
+      score(day) * 0.9,
+    );
+  });
+
   test("doesn't shorten a rank for the year so far by the record's length", () => {
     const year = { comparison: "year" as const, compared: 300 };
 

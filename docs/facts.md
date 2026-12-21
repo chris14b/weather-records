@@ -163,7 +163,7 @@ The two are on the same scale. A fact takes the larger, and its wording **leads*
 
 ### Adjustments
 
-Periods score the same way, counting comparable periods instead of days. A run of days ends on every day, so it is already on the days' scale. Calendar periods aren't: a record October scores log(160), not log(160 × 31). They are shown apart from the days (see Selection), so they only compete with each other.
+Periods score the same way, counting comparable periods instead of days. A run of days ends on every day, so it is already on the days' scale, multiplied by 0.9 (`rollingWeight`) because its rank collapses consecutive end days into one spell while `compared` still counts every run. Calendar periods aren't: a record October scores log(160), not log(160 × 31). They are shown apart from the days (see Selection), so they only compete with each other.
 
 These keep ranks easy to set from scoring too high:
 
@@ -213,7 +213,7 @@ Today has the newest observations: the day facts of `latest`, the last date with
 | Past month | 7–30                        | 4                | 4                  |
 | Past year  | see below                   | 4                | 4                  |
 
-Nothing limits how many facts a section, a day or a period has. Only the score decides, apart from dropping a fact that a later one beat and keeping the strongest of near-duplicates (see the start of this section). The bars were set to keep a section short, and each was set from one day's output, so a quiet or a remarkable stretch can make a section longer or shorter than it was when set (see T18).
+Each section shows at most 10 facts (`maxSectionFacts`), keeping the highest-scoring ones before putting them in its display order. In Today and the coming week, conditional ("what it would take") facts fill only the slots left after actual observed, daylight and forecast facts, so a hypothetical never pushes out a real one. Nothing limits how many facts a single day or period may have inside a section. The bars were set to keep a section short, and each was set from one day's output, so a quiet or a remarkable stretch can make a section longer or shorter than it was when set (see T18).
 
 A score of 1.75 is a since of about 6 days, so "the warmest day since last Tuesday" can show in Today. Past week asks 2.75, or it fills with the short sinces of a quiet week: on 16 November 2026, with a bar of 1.75, every location's Past week had 12 or more, the 12th scoring about 2.4, and at 2.75 they had 6, 9 and 6. Past week asks no more of a day's later facts than of its first. A score of 4 is a since of about 2 months, which is what an older day needs: on 22 November 2026 a bar of 3 gave Past month 10 to 24 facts per location, and 4 gives 5 to 10.
 

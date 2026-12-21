@@ -65,6 +65,11 @@ const measureWeights: Record<FactMeasure, number> = {
 // unusual, as "the third biggest of the year" does.
 const changeSinceWeight = 0.8;
 
+// Rolling runs count every day in `compared` while collapsing consecutive end days into
+// one spell for `rank` and `ties`, which inflates their rank scores slightly above single
+// days. This keeps stretches from displacing equally rare single-day facts.
+const rollingWeight = 0.9;
+
 /** The year has six turning points in its daylight, so each comes about once in 61 days. */
 const daylightScore = Math.log(365.25 / 6);
 
@@ -95,7 +100,8 @@ export function scoreFact(fact: CandidateFact): ScoredFact {
     score:
       Math.max(rank, since) *
       comparisonWeights[fact.comparison] *
-      measureWeights[fact.measure],
+      measureWeights[fact.measure] *
+      (fact.period.kind === "rolling" ? rollingWeight : 1),
     lead: since > rank ? "since" : "rank",
   };
 }

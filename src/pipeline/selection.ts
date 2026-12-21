@@ -137,6 +137,9 @@ const leftOutOfToday: ReadonlySet<FactMeasure> = new Set([
 
 const leaderCount = 10;
 
+/** Each section shows at most this many facts, keeping the highest-scoring ones. */
+const maxSectionFacts = 10;
+
 export interface SelectionRequest {
   /** The viewer's date that the page is for. */
   date: string;
@@ -250,21 +253,23 @@ export function selectFacts({
     );
     const others = [...presentAll(observed), ...daylightFacts];
     switch (name) {
-      case "today":
+      case "today": {
+        const kept = new Set(topFacts([...others, ...forecasts]));
         return [
-          ...others.toSorted(strongestFirst),
-          ...forecasts.toSorted(soonestFirst),
+          ...others.filter((fact) => kept.has(fact)).toSorted(strongestFirst),
+          ...forecasts.filter((fact) => kept.has(fact)).toSorted(soonestFirst),
         ];
+      }
       case "comingWeek":
-        return [...others, ...forecasts].toSorted(soonestFirst);
+        return topFacts([...others, ...forecasts]).toSorted(soonestFirst);
       case "pastWeek":
-        return [...others, ...forecasts].toSorted(newestFirst);
+        return topFacts([...others, ...forecasts]).toSorted(newestFirst);
       case "pastMonth":
-        return [...others, ...forecasts].toSorted(
+        return topFacts([...others, ...forecasts]).toSorted(
           (a, b) => calendarLast(a) - calendarLast(b) || newestFirst(a, b),
         );
       case "thisYear":
-        return others.toSorted(
+        return topFacts(others).toSorted(
           (a, b) =>
             yearSoFarFirst(a) - yearSoFarFirst(b) || newestThenStrongest(a, b),
         );
@@ -278,6 +283,19 @@ export function selectFacts({
     thisYear: section("thisYear"),
     comingWeek: section("comingWeek"),
   };
+}
+
+function topFacts(facts: readonly Fact[]): Fact[] {
+  if (facts.length <= maxSectionFacts) return [...facts];
+  const isConditional = (fact: Fact) =>
+    fact.kind === "record" && fact.status === "conditional";
+  return facts
+    .toSorted(
+      (a, b) =>
+        Number(isConditional(a)) - Number(isConditional(b)) ||
+        strongestFirst(a, b),
+    )
+    .slice(0, maxSectionFacts);
 }
 
 function strongestFirst(a: Fact, b: Fact): number {
