@@ -133,22 +133,6 @@ The open tasks, in order of priority. Background and settled decisions are in [A
 
 ---
 
-## T21: Longer solar history from the IDCJAC0016 ZIPs
-
-**Status:** todo
-
-**Goal:** Solar history back to about 1990 from BOM's free daily solar exposure ZIPs (product `IDCJAC0016` in Climate Data Online), instead of only from 2009 (2011 at Olympic Park). The user wants this done after the site is live.
-
-- Background: `data/ftp-history/` holds the FTP daily files' solar values since 2009. Climate Data Online also has a daily solar exposure ZIP for each station, which may hold the same values over a much longer period. It is on BOM's website, so the user downloads it by hand. Code must never fetch it.
-- Scope: list the download links for 066062, 066214, 066037 and 066212 in [refreshing-history.md](refreshing-history.md), and wait for the user to download them. A station's page is `https://www.bom.gov.au/jsp/ncc/cdio/weatherData/av?p_nccObsCode=193&p_display_type=dailyDataFile&p_startYear=&p_c=&p_stn_num=<station>`, with **All years of data** at the top right (the `193` is unconfirmed).
-- Scope: check that the ZIPs match the FTP solar values on the dates they share.
-  - If they do, load them like the other ZIPs (the CSV columns probably differ, so the loader needs that product's headers), and layer them ZIP first, then the FTP history, like the temperature ZIPs.
-  - If they don't, record why in [pipeline.md](pipeline.md) and keep the FTP values only.
-- Scope: update the data sources section of AGENTS.md, and the solar history's start in the Series section of [facts.md](facts.md).
-- Done when: the comparison is recorded, and either the solar series starts about 1990 with tests covering the loader and layering, or the reason it doesn't is recorded.
-
----
-
 ## T23: The 2020 Observatory Hill station change
 
 **Status:** todo
