@@ -18,27 +18,6 @@ The open tasks, in order of priority. Background and settled decisions are in [A
 
 ---
 
-## T27: Finishing the site
-
-**Status:** todo
-
-**Goal:** The site handles every location, state and screen well.
-
-- Scope: default to the nearest location using browser geolocation. Coordinates are never sent anywhere. The location in the address wins, then one the user chose, which is already remembered, then the nearest. The order is `startingLocation` in `src/site/address.ts`.
-- Scope: a banner when the data is stale, from `generatedAt`. Runs are every 2 hours from 6:30am to 10:30pm, so the longest gap is 8 hours overnight. Decide how old is too old. The footer already says when the next update is due, then that it is running late, then that updates are running late once a second run is due (`updateNote` in `src/site/updates.ts`), so the banner is for data too old to trust, such as a day or more, not for one late run.
-- Scope: empty and error states: `facts.json` missing or malformed, a section with no facts, a quiet day with nothing in Today.
-- Scope: dark mode, and accessibility, including the charts.
-- Scope: a pass at phone widths. Desktop stays the main design, but the page must be easy to read and use on a phone.
-- Done when: it has been checked in the browser at desktop and phone widths, in light and dark mode.
-
-**Notes:**
-
-- The page is already white text on dark glass over the sky, so decide what dark mode should change, if anything, beyond a darker sky.
-- On a phone, the location dropdown wraps onto its own line, and the headline's size is capped by the viewport width (`headline` in `src/site/render.ts`).
-- Empty sections already show a line such as "Nothing notable in the forecast.", and an empty Today shows "Nothing notable yet today." If `facts.json` fails to load, the page shows one line of text.
-
----
-
 ## T33: The latest reading and the week's forecast
 
 **Status:** todo
