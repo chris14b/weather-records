@@ -18,20 +18,6 @@ The open tasks, in order of priority. Background and settled decisions are in [A
 
 ---
 
-## T12: Near-miss facts
-
-**Status:** todo
-
-**Goal:** Facts about observed days that fell just short of a notable rank, such as "yesterday came within 0.2°C of the hottest October day since records began".
-
-- Scope: for each observed day and comparison, find the nearest rank or "since" boundary above its value, and how far away it is, using the Ranking section of [facts.md](facts.md).
-  - The function exists: `boundariesBetween` in `thresholds.ts` gives the earlier values between two values, nearest first, and `justBeyond` the value 0.1 past one. The nearest boundary above a day's value is `boundariesBetween(values, value, Infinity, direction)[0]`.
-  - Decide what counts as near: a gap in the measure's own units, or a share of the spread of the comparison's values.
-- Scope: scoring and wording within the existing ones (the Scoring, Selection and Wording sections of [facts.md](facts.md)), so a near miss never outscores a real fact for the same day, and isn't shown beside it for the same measure.
-- Done when: tests pass for a near miss against a record, against a "since" year, and against a gap in the data, and the real data gives a near miss on a chosen day.
-
----
-
 ## T18: Retuning
 
 **Status:** blocked (on a couple of weeks of output from the scheduled runs, which started on 2026-11-10, so not before about 2026-11-24)
@@ -71,6 +57,7 @@ The open tasks, in order of priority. Background and settled decisions are in [A
 - Each fact is an `li.fact` built by `factItem` in `src/site/render.ts`, and the big fact by `headline`. Open the why without pushing the panels around much, e.g. as a popover over the glass.
 - A running fact (`status: "partial"`) has `observedAt`, the time its value was read, which the why can show ("31.2 °C by 2:30pm"), since the sentence doesn't.
 - A daylight fact (`kind: "daylight"`) has no `why`. Decide whether it needs one, e.g. its sunrise and sunset or the days around it, or no card at all.
+- For a real fact that sits close to the record (e.g. a rank 2 day), consider showing the gap to `why.record` inside the card ("0.3 °C short of the 25.7 °C record"), instead of standalone near-miss facts.
 
 ---
 

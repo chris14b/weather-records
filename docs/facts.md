@@ -147,7 +147,7 @@ The rain amounts with a 50% chance are totalled over every run of 3 forecast day
 For every forecast fact except changes and temperature ranges, a **conditional** fact gives the most notable rank and since within reach, at the least value that gets them: "a top of 36.6 °C would make it the hottest November day since records began in 1859".
 
 - **Within reach:** 2°C beyond the forecast temperature, either way, and for a 3-day or 7-day rain run up to the total of the amounts with a 25% chance. That total is much less likely than 1 in 4, so the fact never says 25%. A single day's rain is a chance instead (see Rain on each day).
-- **Least value:** `boundariesBetween` in `thresholds.ts` gives the earlier values that the forecast doesn't beat but the limit does. A value 0.1 beyond the furthest of them gets the same rank and since as the limit itself. T12's near misses can use the same function to find the nearest one.
+- **Least value:** `boundariesBetween` in `thresholds.ts` gives the earlier values that the forecast doesn't beat but the limit does. A value 0.1 beyond the furthest of them gets the same rank and since as the limit itself.
 - If nothing within reach beats what the forecast already gets, there is no conditional fact.
 
 ## 3. Scoring
