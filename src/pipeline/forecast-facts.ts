@@ -1,11 +1,18 @@
-import type { DayValue, Direction } from "../shared/facts.ts";
+import {
+  changingMeasure,
+  isChangeMeasure,
+  type ChangingMeasure,
+  type DayValue,
+  type Direction,
+  type FactMeasure,
+} from "../shared/facts.ts";
 import type { CandidateFact } from "./candidates.ts";
 import { dayKey, generateDailyFacts, rank } from "./daily-facts.ts";
 import { addDays, daysBetween, sydneyDate, sydneyHour } from "./dates.ts";
 import type { ForecastDay } from "./forecast.ts";
 import { maxWindowClosesHour } from "./observations.ts";
 import { rollingComparisons, runRanker } from "./period-facts.ts";
-import type { Series, SeriesDay } from "./series.ts";
+import { changeSeries, type Series, type SeriesDay } from "./series.ts";
 import { boundariesBetween, justBeyond } from "./thresholds.ts";
 
 /** A location's forecast, and the first day whose temperatures it gives facts about. */
@@ -43,10 +50,10 @@ export function forecastStart(now: Date): string {
 }
 
 /**
- * Ranks the forecast's maximums and minimums from its start, its rain on each day, and its
- * rain over the next 7 days, against the observed days and the forecast's earlier days.
- * Each also gets a conditional fact for the most notable value within reach. See
- * docs/facts.md.
+ * Ranks the forecast's maximums and minimums from its start, their day-to-day changes,
+ * its rain on each day, and its rain over the next 7 days, against the observed days and
+ * the forecast's earlier days. Each except changes also gets a conditional fact for the
+ * most notable value within reach. See docs/facts.md.
  */
 export function generateForecastFacts({
   locationId,
@@ -54,7 +61,7 @@ export function generateForecastFacts({
   forecast,
 }: ForecastFactsRequest): CandidateFact[] {
   return series.flatMap((source) => [
-    ...dayFacts(locationId, source, forecast),
+    ...dayFacts(locationId, source, forecast, series),
     ...(source.measure === "rain"
       ? rainFacts(locationId, source, forecast.days)
       : []),
@@ -68,14 +75,29 @@ function isForecastMeasure(measure: string): measure is ForecastMeasure {
 }
 
 /**
- * A maximum, minimum or rain series with the forecast's values added after the last
- * observed day: temperatures from the forecast's start, and the rain with a 50% chance.
- * Any other series is unchanged.
+ * A maximum, minimum, rain or change series with the forecast's values added after the
+ * last observed day: temperatures from the forecast's start, changes from the matching
+ * series in `allSeries` with the forecast added, and the rain with a 50% chance. Any other
+ * series is unchanged.
  */
-export function forecastSeries(
-  source: Series,
+export function forecastSeries<Measure extends FactMeasure>(
+  source: Series<Measure>,
   forecast: ForecastInput,
-): Series {
+  allSeries: readonly Series[] = [],
+): Series<Measure> {
+  if (isChangeMeasure(source.measure)) {
+    const baseMeasure = changingMeasure(source.measure);
+    const base = allSeries.find(
+      (candidate): candidate is Series<ChangingMeasure> =>
+        candidate.measure === baseMeasure,
+    );
+    if (base === undefined) return source;
+    const baseObservedTo = base.days.at(-1)?.date ?? "";
+    const forecastDays = changeSeries(forecastSeries(base, forecast))
+      .days.filter((day) => day.date > baseObservedTo)
+      .map((day): SeriesDay => ({ ...day, status: "forecast" }));
+    return { ...source, days: [...source.days, ...forecastDays] };
+  }
   const observedTo = source.days.at(-1)?.date ?? "";
   const forecastDays = forecast.days.flatMap((day): SeriesDay[] => {
     const value = forecastValue(source.measure, day, forecast.from);
@@ -109,9 +131,10 @@ function dayFacts(
   locationId: string,
   source: Series,
   forecast: ForecastInput,
+  allSeries: readonly Series[],
 ): CandidateFact[] {
   // Each day is compared with the forecast's earlier days too, as if they come true.
-  const extended = forecastSeries(source, forecast);
+  const extended = forecastSeries(source, forecast, allSeries);
   const facts = forecastDayFacts(locationId, extended, source.days.length);
   if (source.measure === "rain") {
     return [
@@ -119,6 +142,8 @@ function dayFacts(
       ...rainChances(locationId, extended, source.days.length, forecast.days),
     ];
   }
+  // A change moves with two values, so the single-day 2 °C reach doesn't apply.
+  if (isChangeMeasure(source.measure)) return facts;
   return facts.flatMap((fact) => {
     const earlier = comparableEarlier(extended, fact);
     const value = conditionalValue(

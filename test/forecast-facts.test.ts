@@ -6,7 +6,7 @@ import {
   forecastStart,
   generateForecastFacts,
 } from "../src/pipeline/forecast-facts.ts";
-import type { Series } from "../src/pipeline/series.ts";
+import { changeSeries, type Series } from "../src/pipeline/series.ts";
 import type { Comparison, FactMeasure } from "../src/shared/facts.ts";
 
 /** Every day from 2016 to `to` at `baseline`, except the days given. */
@@ -368,6 +368,161 @@ describe("generateForecastFacts", () => {
       );
 
       expect(days(facts)).toEqual([]);
+    });
+  });
+
+  describe("day-to-day changes", () => {
+    const withChanges = (
+      base: Series<"maxTemp" | "minTemp">,
+      days: readonly ForecastDay[],
+      from = "2026-11-06",
+    ) => factsFor([base, changeSeries(base)], days, from);
+
+    const changes = (
+      facts: readonly CandidateFact[],
+      {
+        date,
+        status = "forecast",
+        comparison = "all",
+        direction = "highest",
+        measure = "maxTempChange",
+      }: Partial<CandidateFact> & { comparison?: Comparison },
+    ) =>
+      facts.find(
+        (fact) =>
+          fact.measure === measure &&
+          (date === undefined || fact.date === date) &&
+          fact.status === status &&
+          fact.comparison === comparison &&
+          fact.direction === direction,
+      );
+
+    test("ranks a forecast change from the last observed day", () => {
+      const max: Series<"maxTemp"> = {
+        ...series("maxTemp", "2026-11-05", 20, { "2026-11-05": 20.3 }),
+        measure: "maxTemp",
+      };
+      const facts = withChanges(max, forecastDays({ 0: { maxTemp: 30 } }));
+
+      expect(changes(facts, { date: "2026-11-06" })).toMatchObject({
+        value: 9.7,
+        status: "forecast",
+        rank: 1,
+        ties: 0,
+        since: null,
+      });
+      expect(
+        facts.filter(
+          ({ measure, status }) =>
+            measure === "maxTempChange" && status === "conditional",
+        ),
+      ).toEqual([]);
+    });
+
+    test("ranks a forecast change between two forecast days and compares with earlier forecast changes", () => {
+      const max: Series<"maxTemp"> = {
+        ...series("maxTemp", "2026-11-05", 20),
+        measure: "maxTemp",
+      };
+      const facts = withChanges(
+        max,
+        forecastDays({
+          0: { maxTemp: 28 },
+          1: { maxTemp: 38 },
+          2: { maxTemp: 22 },
+        }),
+      );
+
+      expect(changes(facts, { date: "2026-11-06" })).toMatchObject({
+        value: 8,
+        rank: 1,
+        beatenBy: { date: "2026-11-07", value: 10 },
+      });
+      expect(changes(facts, { date: "2026-11-07" })).toMatchObject({
+        value: 10,
+        rank: 1,
+        since: null,
+      });
+      expect(
+        changes(facts, { date: "2026-11-08", direction: "lowest" }),
+      ).toMatchObject({
+        value: -16,
+        rank: 1,
+        status: "forecast",
+      });
+      // Day 3 (2026-11-09) returns to 20 -> drop of -2, ranked 2nd after day 2's -16.
+      expect(
+        changes(facts, { date: "2026-11-09", direction: "lowest" }),
+      ).toMatchObject({
+        value: -2,
+        rank: 2,
+        since: { date: "2026-11-08", value: -16 },
+      });
+      // Day 4 stays at 20 -> change of 0 -> no fact.
+      expect(
+        facts.some(
+          ({ measure, date }) =>
+            measure === "maxTempChange" && date === "2026-11-10",
+        ),
+      ).toBe(false);
+    });
+
+    test("ranks forecast minimum changes from the last observed night and between forecast nights", () => {
+      const min: Series<"minTemp"> = {
+        ...series("minTemp", "2026-11-06", 15, { "2026-11-06": 16 }),
+        measure: "minTemp",
+      };
+      const facts = withChanges(
+        min,
+        forecastDays({ 1: { minTemp: 23 }, 2: { minTemp: 14 } }),
+      );
+
+      expect(
+        changes(facts, {
+          date: "2026-11-07",
+          measure: "minTempChange",
+          direction: "highest",
+        }),
+      ).toMatchObject({ value: 7, rank: 1, status: "forecast" });
+      expect(
+        changes(facts, {
+          date: "2026-11-08",
+          measure: "minTempChange",
+          direction: "lowest",
+        }),
+      ).toMatchObject({ value: -9, rank: 1, status: "forecast" });
+    });
+
+    test("keeps status forecast even when the last observed day is provisional", () => {
+      const max: Series<"maxTemp"> = {
+        measure: "maxTemp",
+        fullRecord: true,
+        days: [
+          { date: "2026-11-04", value: 20, status: "confirmed" },
+          { date: "2026-11-05", value: 22, status: "provisional" },
+        ],
+      };
+      const facts = withChanges(max, forecastDays({ 0: { maxTemp: 32 } }));
+
+      expect(changes(facts, { date: "2026-11-06" })).toMatchObject({
+        value: 10,
+        status: "forecast",
+      });
+    });
+
+    test("leaves out a change across a missing day", () => {
+      const max: Series<"maxTemp"> = {
+        ...series("maxTemp", "2026-11-04", 20),
+        measure: "maxTemp",
+      };
+      const facts = withChanges(max, forecastDays({ 0: { maxTemp: 32 } }));
+
+      expect(
+        facts.some(
+          ({ measure, date }) =>
+            measure === "maxTempChange" && date === "2026-11-06",
+        ),
+      ).toBe(false);
     });
   });
 });

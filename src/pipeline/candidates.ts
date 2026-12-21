@@ -102,5 +102,6 @@ export function generateCandidates(
         : generateForecastFacts({ ...request, forecast })),
     ],
     running,
+    forecast,
   );
 }

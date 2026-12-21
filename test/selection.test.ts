@@ -824,6 +824,40 @@ describe("selectFacts with a forecast", () => {
     ]);
   });
 
+  test("puts a forecast change beside the day's forecast temperature and includes earlier forecast changes in its leaders", () => {
+    const max = series("maxTemp", () => 25, {}, "1990-01-01");
+    const allSeries = [max, changeSeries(max)];
+    const forecast = {
+      days: forecastDays(15, { 0: 35, 2: 38, 3: 18 }),
+      from: addDays(latest, 1),
+    };
+    const { comingWeek } = selectRecords({
+      date: latest,
+      facts: generateCandidates({
+        locationId: "test",
+        series: allSeries,
+        windowEnd: latest,
+        forecast,
+      }),
+      series: allSeries,
+      forecast,
+    });
+
+    const onSunday = comingWeek.filter(({ date }) => date === "2026-11-08");
+    expect(onSunday.map(({ measure }) => measure)).toEqual([
+      "maxTemp",
+      "maxTempChange",
+    ]);
+    const bigDrop = comingWeek.find(
+      ({ date, measure }) =>
+        date === "2026-11-10" && measure === "maxTempChange",
+    );
+    expect(bigDrop?.why.leaders.slice(0, 2)).toEqual([
+      { date: "2026-11-08", value: -20, rank: 1 },
+      { date: "2026-11-10", value: -20, rank: 1 },
+    ]);
+  });
+
   test("puts a forecast night before the day that follows it", () => {
     const morning = addDays(latest, 2);
     const allSeries = [

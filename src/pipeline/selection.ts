@@ -543,7 +543,7 @@ function explain(
     forecast !== undefined &&
     isForecast &&
     fact.period.kind === "day"
-      ? forecastSeries(observed, forecast)
+      ? forecastSeries(observed, forecast, series)
       : observed;
   const found = source === undefined ? [] : comparables(source, fact);
   // A forecast, conditional or partial value is only in the fact itself.

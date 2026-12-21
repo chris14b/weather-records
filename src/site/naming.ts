@@ -231,6 +231,7 @@ export function capitalise(text: string): string {
 function verb(fact: Phrased, today: string): string {
   const plural = fact.period.kind === "rolling" || isRainDay(fact);
   if (fact.status === "forecast") {
+    if (isHad(fact)) return "is forecast to have";
     return `${plural ? "are" : "is"} forecast to be`;
   }
   const ongoing = isOngoing(fact, today);

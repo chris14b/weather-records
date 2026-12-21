@@ -18,22 +18,6 @@ The open tasks, in order of priority. Background and settled decisions are in [A
 
 ---
 
-## T43: Forecast day-to-day changes
-
-**Status:** todo
-
-**Goal:** Facts about the forecast's rises and drops in the maximum and minimum, such as "Thursday is forecast to have the biggest drop in maximum temperature since 2017" after a 38 °C Wednesday and a 22 °C Thursday.
-
-- Background: observed changes are ranked (`maxTempChange` and `minTempChange`, from `changeSeries` in `series.ts`), but `forecastSeries` in `forecast-facts.ts` only adds the forecast's days to the maximum, minimum and rain series. So a forecast southerly buster gets no change fact, though it is often the most interesting thing in the coming week.
-- Scope: change facts for each forecast day, from `changeSeries` over the maximum and minimum with the forecast added. The first forecast day's change is from the last observed day, and every later one from the forecast day before. Like the forecast's other days, each is ranked against the observed changes and the forecast's earlier ones, with the status `forecast`.
-  - A running value isn't in the series (see Values still running in [facts.md](facts.md)), so today's forecast maximum is compared with yesterday's observed maximum until 9pm. Check that `withoutOvertaken` handles a change, or leave today's change out while today's maximum is still running.
-- Scope: no "what it would take" facts for changes to begin with. The reach of 2 °C either side applies to one day's value, and a change moves with two. Decide later whether they're worth having.
-- Scope: wording. `verb` in `src/site/naming.ts` gives forecasts "is forecast to be", but a change takes "had" (`isHad`), so a forecast change needs "is forecast to have".
-- Scope: selection within the forecast's allowance (the Selection section of [facts.md](facts.md)). Changes are their own measures, so they don't push out the day's "coldest day" fact.
-- Done when: tests cover a forecast change from the last observed day, one between two forecast days, and the wording, and [facts.md](facts.md) has the changes under Forecasts.
-
----
-
 ## T44: Forecast rain over 3 days
 
 **Status:** todo
@@ -76,8 +60,8 @@ The open tasks, in order of priority. Background and settled decisions are in [A
 
 - Background: observed ranges are ranked (`range`, the day's maximum minus its minimum), but `forecastSeries` in `forecast-facts.ts` only adds the forecast's days to the maximum, minimum and rain series, so the forecast has no range facts.
 - Scope: a range for each forecast day, from its forecast maximum minus its forecast minimum, the night that ends that morning, as for observed days. Today's forecast has no minimum, so today's range takes the observed minimum and the forecast maximum, with the status `forecast`. Rank each against the observed ranges and the forecast's earlier ones, in both directions.
-- Scope: no "what it would take" facts, as for T43's changes: a range moves with two values, and the 2 °C reach is for one.
-- Scope: wording. A range takes "had" (`isHad` in `src/site/naming.ts`), so it needs the "is forecast to have" that T43 adds for changes. If this is done before T43, add it here.
+- Scope: no "what it would take" facts, as for forecast changes: a range moves with two values, and the 2 °C reach is for one.
+- Scope: wording. A range takes "had" (`isHad` in `src/site/naming.ts`), so it already gets "is forecast to have" from `verb`.
 - Scope: selection within the forecast's allowance. The range is its own measure, so it doesn't push out the day's "hottest day" fact, but check that it doesn't crowd the coming week either.
 - Done when: tests cover today's range from an observed minimum, a range between two forecast values and the wording, and [facts.md](facts.md) has the range under Forecasts.
 

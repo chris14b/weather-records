@@ -41,6 +41,11 @@ export function isChangeMeasure(
   return measure.endsWith("Change");
 }
 
+/** The measure whose day-to-day change a change measure holds, e.g. `maxTempChange` → `maxTemp`. */
+export function changingMeasure(measure: ChangeMeasure): ChangingMeasure {
+  return measure === "maxTempChange" ? "maxTemp" : "minTemp";
+}
+
 /**
  * Measures over by 9am on their date: a night, the rain to 9am and the 9am readings. The
  * rest run past it, as the official maximum runs to 9am the next day.

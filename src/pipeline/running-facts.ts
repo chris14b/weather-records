@@ -1,7 +1,13 @@
-import { isForecastStatus, type Direction } from "../shared/facts.ts";
+import {
+  changingMeasure,
+  isChangeMeasure,
+  isForecastStatus,
+  type Direction,
+} from "../shared/facts.ts";
 import type { CandidateFact } from "./candidates.ts";
 import type { RecentDay } from "./daily-files.ts";
 import { beats, generateDailyFacts, type SettledValue } from "./daily-facts.ts";
+import type { ForecastInput } from "./forecast-facts.ts";
 import type { RunningMeasure, RunningValue } from "./observations.ts";
 import type { Series } from "./series.ts";
 import type { FromStation } from "./stations.ts";
@@ -77,22 +83,37 @@ export function generateRunningFacts({
 
 /**
  * Leaves out the forecast and conditional facts about a running value's day that it has
- * settled: a forecast it has reached, a value it has already passed, and one it has put out
- * of reach.
+ * settled: a forecast it has reached, a forecast change whose day's forecast value it has
+ * reached, a value it has already passed, and one it has put out of reach.
  */
 export function withoutOvertaken(
   facts: readonly CandidateFact[],
   running: readonly RunningValue[],
+  forecast?: ForecastInput,
 ): CandidateFact[] {
   return facts.filter((fact) => {
     if (!isForecastStatus(fact.status) || fact.period.kind !== "day") {
       return true;
     }
+    const base = isChangeMeasure(fact.measure)
+      ? changingMeasure(fact.measure)
+      : undefined;
+    const measure = base ?? fact.measure;
     const current = running.find(
-      ({ measure, date }) => measure === fact.measure && date === fact.date,
+      (value) => value.measure === measure && value.date === fact.date,
     );
     if (current === undefined) return true;
     const way = settledWay[current.measure];
+    if (base !== undefined) {
+      const target = forecast?.days.find(({ date }) => date === fact.date)?.[
+        base
+      ];
+      return (
+        target === undefined ||
+        target === null ||
+        beats(target, current.value, way)
+      );
+    }
     if (fact.status === "forecast" || fact.direction === way) {
       return beats(fact.value, current.value, way);
     }

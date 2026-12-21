@@ -373,6 +373,39 @@ describe("sentence", () => {
     ],
     [
       fact({
+        date: "2026-11-12",
+        measure: "maxTempChange",
+        status: "forecast",
+        direction: "lowest",
+        text: "the biggest day-to-day drop in maximum temperature since 2017",
+        why: { value: -16 },
+      }),
+      "[Thursday] is forecast to have the biggest day-to-day drop in maximum temperature since 2017, down 16\u00a0°C",
+    ],
+    [
+      fact({
+        date: "2026-11-10",
+        measure: "maxTempChange",
+        status: "forecast",
+        direction: "highest",
+        text: "the biggest day-to-day rise in maximum temperature since 2024",
+        why: { value: 5.7 },
+      }),
+      "[Tomorrow] is forecast to have the biggest day-to-day rise in maximum temperature since 2024, up 5.7\u00a0°C",
+    ],
+    [
+      fact({
+        date: "2026-11-12",
+        measure: "minTempChange",
+        status: "forecast",
+        direction: "lowest",
+        text: "the biggest day-to-day drop in minimum temperature since 2017",
+        why: { value: -8 },
+      }),
+      "[Thursday] is forecast to have the biggest day-to-day drop in minimum temperature since 2017, down 8\u00a0°C",
+    ],
+    [
+      fact({
         date: "2026-11-10",
         measure: "minTemp",
         direction: "lowest",
