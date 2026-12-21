@@ -1,7 +1,22 @@
 import type { Fact, FactsFile, ValueStatus } from "../shared/facts.ts";
 import { locations, type Location } from "../shared/locations.ts";
-import { arrange, headlineSize, type Page, pageFor } from "./arrange.ts";
+import {
+  arrange,
+  headlineSize,
+  pageFor,
+  type Page,
+  type SortOrder,
+} from "./arrange.ts";
 import { locationChoices } from "./choices.ts";
+import {
+  emptyMessage,
+  factGlyph,
+  factType,
+  factTypes,
+  glyphPaths,
+  type FactFilter,
+  type FactGlyph,
+} from "./fact-types.ts";
 import {
   daylightSentence,
   longDate,
@@ -11,10 +26,13 @@ import {
 } from "./naming.ts";
 import { locationNotes } from "./notes.ts";
 import { type RainView, rainView } from "./rain.ts";
+import { factKey } from "./seen.ts";
 import { type Placed, type SwingView, swingView } from "./swing.ts";
 import { updateNote } from "./updates.ts";
 
 export type Children = (Node | string)[];
+
+const svgNamespace = "http://www.w3.org/2000/svg";
 
 /** An element with its attributes and children. */
 export function element<K extends keyof HTMLElementTagNameMap>(
@@ -28,6 +46,24 @@ export function element<K extends keyof HTMLElementTagNameMap>(
   }
   node.append(...children);
   return node;
+}
+
+function glyphSvg(glyph: FactGlyph): SVGSVGElement {
+  const svg = document.createElementNS(svgNamespace, "svg");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.5");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  svg.classList.add("fact-icon");
+  for (const d of glyphPaths[glyph]) {
+    const path = document.createElementNS(svgNamespace, "path");
+    path.setAttribute("d", d);
+    svg.append(path);
+  }
+  return svg;
 }
 
 /** How the page marks a fact: the live feed counts as observed, like the daily files. */
@@ -46,18 +82,47 @@ const statusLabels: Record<ShownStatus, string> = {
   daylight: "Daylight",
 };
 
-function marker(status: ShownStatus): HTMLElement {
-  return element("span", {
-    class: "marker",
-    "data-status": status,
-    "aria-hidden": "true",
-  });
+function factMarker(fact: Fact): HTMLElement {
+  const status = shown(fact);
+  const type = factType(fact);
+  return element(
+    "span",
+    {
+      class: "marker",
+      "data-status": status,
+      "data-type": type,
+      "aria-hidden": "true",
+    },
+    [glyphSvg(factGlyph(fact))],
+  );
 }
 
-// Read out but not shown: the dot's glow shows it, and its shape that a value is still
-// running, which the sentence doesn't say.
-function spoken(fact: Fact, standout: number | undefined): Children {
+function legendMarker(status: ShownStatus): HTMLElement {
+  return element(
+    "span",
+    {
+      class: "marker legend-marker",
+      "data-status": status,
+      ...(status === "daylight" ? { "data-type": "sun" } : {}),
+      "aria-hidden": "true",
+    },
+    status === "daylight" ? [glyphSvg("daylight")] : [],
+  );
+}
+
+function newBadge(): HTMLElement {
+  return element("span", { class: "new-tag", "aria-hidden": "true" }, ["New"]);
+}
+
+// Read out but not shown: the badge's glow shows standout strength, and its ring shows
+// that a value is still running, which the sentence doesn't say.
+function spoken(
+  fact: Fact,
+  standout: number | undefined,
+  isNew: boolean,
+): Children {
   const words = [
+    ...(isNew ? ["New"] : []),
     ...(standout === undefined ? [] : [standoutWord(standout)]),
     ...(fact.kind === "record" && fact.status === "partial"
       ? [statusLabels.partial]
@@ -73,13 +138,14 @@ function phrase(
   fact: Fact,
   today: string,
   standout: number | undefined,
+  isNew: boolean,
 ): Children {
   const { before, subject, after } =
     fact.kind === "daylight"
       ? daylightSentence(fact, today)
       : sentence(fact, today);
   return [
-    ...spoken(fact, standout),
+    ...spoken(fact, standout, isNew),
     before,
     element("strong", {}, [subject]),
     `${after}.`,
@@ -90,12 +156,26 @@ function factItem(
   fact: Fact,
   today: string,
   standout: number | undefined,
+  isNew: boolean,
 ): HTMLElement {
   const status = shown(fact);
+  const type = factType(fact);
   return element(
     "li",
-    { class: "fact", "data-status": status, ...standoutAttributes(standout) },
-    [marker(status), element("p", {}, phrase(fact, today, standout))],
+    {
+      class: "fact",
+      "data-status": status,
+      "data-type": type,
+      ...(isNew ? { "data-new": "" } : {}),
+      ...standoutAttributes(standout),
+    },
+    [
+      factMarker(fact),
+      element("p", {}, [
+        ...(isNew ? [newBadge()] : []),
+        ...phrase(fact, today, standout, isNew),
+      ]),
+    ],
   );
 }
 
@@ -113,13 +193,21 @@ function factList(
   facts: readonly Fact[],
   page: Page,
   today: string,
+  newKeys: ReadonlySet<string>,
   empty: string,
 ): HTMLElement {
   if (facts.length === 0) return element("p", { class: "empty" }, [empty]);
   return element(
     "ul",
     { class: "facts" },
-    facts.map((fact) => factItem(fact, today, page.standouts.get(fact))),
+    facts.map((fact) =>
+      factItem(
+        fact,
+        today,
+        page.standouts.get(fact),
+        newKeys.has(factKey(fact)),
+      ),
+    ),
   );
 }
 
@@ -137,31 +225,31 @@ interface PanelSpec {
   empty: string;
 }
 
-function panelSpecs(page: Page): PanelSpec[] {
+function panelSpecs(page: Page, filter: FactFilter): PanelSpec[] {
   return [
     {
       id: "coming-week",
       title: "Coming week",
       facts: page.comingWeek,
-      empty: "Nothing notable in the forecast.",
+      empty: emptyMessage(filter, "forecast"),
     },
     {
       id: "past-week",
       title: "Past week",
       facts: page.pastWeek,
-      empty: "Nothing notable in the past week.",
+      empty: emptyMessage(filter, "pastWeek"),
     },
     {
       id: "past-month",
       title: "Past month",
       facts: page.pastMonth,
-      empty: "Nothing notable in the past month.",
+      empty: emptyMessage(filter, "pastMonth"),
     },
     {
       id: "past-year",
       title: "Past year",
       facts: page.thisYear,
-      empty: "Nothing notable in the past year.",
+      empty: emptyMessage(filter, "pastYear"),
     },
   ];
 }
@@ -174,13 +262,16 @@ function collapsiblePanel(
   { id, title, facts, empty }: PanelSpec,
   page: Page,
   today: string,
+  newKeys: ReadonlySet<string>,
 ): HTMLElement {
+  const hasNew = facts.some((fact) => newKeys.has(factKey(fact)));
   const details = element("details", { class: "glass panel year" }, [
     element("summary", {}, [
       element("h2", { id }, [title]),
       element("span", { class: "count" }, [String(facts.length)]),
+      ...(hasNew ? [newBadge()] : []),
     ]),
-    factList(facts, page, today, empty),
+    factList(facts, page, today, newKeys, empty),
   ]);
   details.open = yearOpen;
   details.addEventListener("toggle", () => {
@@ -189,38 +280,142 @@ function collapsiblePanel(
   return details;
 }
 
-function headline(page: Page, today: string): HTMLElement {
+function headline(
+  page: Page,
+  today: string,
+  newKeys: ReadonlySet<string>,
+  filter: FactFilter,
+): Children {
   const fact = page.headline;
   if (fact === undefined) {
-    return element("p", { class: "headline empty" }, [
-      "Nothing notable yet today.",
-    ]);
+    return [
+      element("p", { class: "headline empty" }, [
+        emptyMessage(filter, "today"),
+      ]),
+    ];
   }
   const status = shown(fact);
   const standout = page.standouts.get(fact);
-  // The headline has no dot, so a value still running says so beneath it, with the glow
-  // its dot would have in a list.
-  const mark =
-    status === "partial"
-      ? [
-          element(
-            "span",
-            {
-              class: "headline-status",
-              "aria-hidden": "true",
-              ...standoutAttributes(standout),
-            },
-            [marker(status), statusLabels[status]],
-          ),
-        ]
-      : [];
+  const isNew = newKeys.has(factKey(fact));
+
+  const lead = element(
+    "div",
+    {
+      class: "headline-lead",
+      "data-type": factType(fact),
+      ...standoutAttributes(standout),
+    },
+    [
+      factMarker(fact),
+      ...(status === "partial"
+        ? [
+            element(
+              "span",
+              { class: "headline-status", "aria-hidden": "true" },
+              [statusLabels.partial],
+            ),
+          ]
+        : []),
+      ...(isNew ? [newBadge()] : []),
+    ],
+  );
+
   const node = element("p", { class: "headline", "data-status": status }, [
-    ...phrase(fact, today, standout),
-    ...mark,
+    ...phrase(fact, today, standout, isNew),
   ]);
   const size = headlineSize(fact.score);
   node.style.fontSize = `min(${String(size)}rem, ${String(size * 3.2)}vw)`;
-  return node;
+  return [lead, node];
+}
+
+function controlsBar(
+  page: Page,
+  filter: FactFilter,
+  sort: SortOrder,
+  onFilter: (filter: FactFilter) => void,
+  onSort: (sort: SortOrder) => void,
+): HTMLElement {
+  const allChip = element(
+    "button",
+    {
+      type: "button",
+      class: "filter-chip",
+      "data-filter": "all",
+      "aria-pressed": String(filter === "all"),
+    },
+    ["All"],
+  );
+  allChip.addEventListener("click", () => {
+    onFilter("all");
+  });
+
+  const typeChips = factTypes.map(({ type, label }) => {
+    const count = page.counts[type];
+    const active = filter === type;
+    const chip = element(
+      "button",
+      {
+        type: "button",
+        class: "filter-chip",
+        "data-filter": type,
+        "data-type": type,
+        ...(count === 0 ? { "data-empty": "" } : {}),
+        "aria-pressed": String(active),
+      },
+      [
+        glyphSvg(type),
+        element("span", {}, [label]),
+        ...(count > 0
+          ? [
+              element("span", { class: "chip-count" }, [
+                element("span", { class: "visually-hidden" }, [" ("]),
+                String(count),
+                element("span", { class: "visually-hidden" }, [")"]),
+              ]),
+            ]
+          : []),
+      ],
+    );
+    chip.addEventListener("click", () => {
+      onFilter(active ? "all" : type);
+    });
+    return chip;
+  });
+
+  const sortOptions: readonly { value: SortOrder; label: string }[] = [
+    { value: "date", label: "By date" },
+    { value: "unusual", label: "Most unusual" },
+  ];
+
+  const sortButtons = sortOptions.map(({ value, label }) => {
+    const button = element(
+      "button",
+      {
+        type: "button",
+        class: "sort-option",
+        "data-sort": value,
+        "aria-pressed": String(sort === value),
+      },
+      [label],
+    );
+    button.addEventListener("click", () => {
+      onSort(value);
+    });
+    return button;
+  });
+
+  return element("div", { class: "controls" }, [
+    element(
+      "div",
+      { class: "filters", role: "group", "aria-label": "Filter by type" },
+      [allChip, ...typeChips],
+    ),
+    element(
+      "div",
+      { class: "sort-toggle", role: "group", "aria-label": "Sort facts" },
+      sortButtons,
+    ),
+  ]);
 }
 
 function placed(
@@ -406,7 +601,7 @@ function legend(): HTMLElement {
     { class: "legend", "aria-label": "Kinds of fact" },
     statuses.map((status) =>
       element("li", { "data-status": status }, [
-        marker(status),
+        legendMarker(status),
         statusLabels[status],
       ]),
     ),
@@ -441,7 +636,12 @@ export interface View {
   file: FactsFile;
   location: Location;
   now: Date;
+  filter: FactFilter;
+  sort: SortOrder;
+  newKeys: ReadonlySet<string>;
   onSelect: (id: string) => void;
+  onFilter: (filter: FactFilter) => void;
+  onSort: (sort: SortOrder) => void;
   /** Absent where the browser can't find the viewer's location. */
   onLocate: (() => void) | undefined;
   locating: Locating | undefined;
@@ -450,14 +650,27 @@ export interface View {
 /** Builds the whole page for one location as it reads at `now`. */
 export function render(
   root: HTMLElement,
-  { file, location, now, onSelect, onLocate, locating }: View,
+  {
+    file,
+    location,
+    now,
+    filter,
+    sort,
+    newKeys,
+    onSelect,
+    onFilter,
+    onSort,
+    onLocate,
+    locating,
+  }: View,
 ): void {
   const today = sydneyDate(now);
   const facts = file.locations.find((l) => l.locationId === location.id);
 
   const pageFacts =
     facts === undefined ? undefined : pageFor(facts.pages, today);
-  const page = pageFacts === undefined ? undefined : arrange(pageFacts);
+  const page =
+    pageFacts === undefined ? undefined : arrange(pageFacts, { filter, sort });
   const swing = facts === undefined ? undefined : swingView(facts.swing, today);
   const rain =
     facts === undefined ? undefined : rainView(facts.rainToday, today);
@@ -479,15 +692,16 @@ export function render(
 
   root.replaceChildren(
     header,
+    controlsBar(page, filter, sort, onFilter, onSort),
     element("section", { class: "glass today", "aria-labelledby": "today" }, [
       element("h2", { id: "today" }, [
         "Today",
         element("span", { class: "date" }, [longDate(page.date)]),
       ]),
-      headline(page, today),
+      ...headline(page, today, newKeys, filter),
       ...(page.today.length === 0
         ? []
-        : [factList(page.today, page, today, "")]),
+        : [factList(page.today, page, today, newKeys, "")]),
       ...(swing === undefined && rain === undefined
         ? []
         : [
@@ -497,22 +711,29 @@ export function render(
             ]),
           ]),
     ]),
-    ...panelsFor(page, today),
+    ...panelsFor(page, today, newKeys, filter),
     footer(location, file.generatedAt, now),
   );
 }
 
-function panelsFor(page: Page, today: string): HTMLElement[] {
-  const specs = panelSpecs(page);
+function panelsFor(
+  page: Page,
+  today: string,
+  newKeys: ReadonlySet<string>,
+  filter: FactFilter,
+): HTMLElement[] {
+  const specs = panelSpecs(page, filter);
   const year = specs.pop();
   return [
     element(
       "div",
       { class: "panels" },
       specs.map(({ id, title, facts, empty }) =>
-        panel(id, title, [factList(facts, page, today, empty)]),
+        panel(id, title, [factList(facts, page, today, newKeys, empty)]),
       ),
     ),
-    ...(year === undefined ? [] : [collapsiblePanel(year, page, today)]),
+    ...(year === undefined
+      ? []
+      : [collapsiblePanel(year, page, today, newKeys)]),
   ];
 }

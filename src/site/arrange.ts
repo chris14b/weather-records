@@ -5,6 +5,20 @@ import {
   type PageFacts,
   type Section,
 } from "../shared/facts.ts";
+import {
+  factType,
+  factTypes,
+  type FactFilter,
+  type FactType,
+} from "./fact-types.ts";
+
+/** How sections order their facts: chronologically (default) or most unusual (by score) first. */
+export type SortOrder = "date" | "unusual";
+
+export interface ArrangeOptions {
+  filter?: FactFilter;
+  sort?: SortOrder;
+}
 
 /** A location's facts as the page lays them out. */
 export interface Page {
@@ -19,6 +33,8 @@ export interface Page {
   thisYear: Fact[];
   /** The facts that stand out, judged in the section the pipeline chose them for. */
   standouts: ReadonlyMap<Fact, number>;
+  /** How many facts of each type appear anywhere on this date's unfiltered page. */
+  counts: Readonly<Record<FactType, number>>;
 }
 
 function strongest(facts: readonly Fact[]): Fact | undefined {
@@ -40,15 +56,33 @@ export function pageFor(
   return pages.findLast(({ date }) => date <= viewerToday) ?? pages[0];
 }
 
-/** Lays out a page's sections, leading Today with its headline. */
-export function arrange(facts: PageFacts): Page {
-  const headline =
-    strongest(facts.today.filter((fact) => !isForecast(fact))) ??
-    strongest(
-      facts.today.filter(
-        (fact) => fact.kind === "record" && fact.status === "forecast",
-      ),
-    );
+function countByType(facts: PageFacts): Record<FactType, number> {
+  const counts = Object.fromEntries(
+    factTypes.map(({ type }) => [type, 0]),
+  ) as Record<FactType, number>;
+  for (const section of sections) {
+    for (const fact of facts[section]) {
+      counts[factType(fact)] += 1;
+    }
+  }
+  return counts;
+}
+
+function matching(facts: readonly Fact[], filter: FactFilter): Fact[] {
+  return filter === "all"
+    ? [...facts]
+    : facts.filter((fact) => factType(fact) === filter);
+}
+
+function ordered(facts: readonly Fact[], sort: SortOrder): Fact[] {
+  return sort === "unusual"
+    ? facts.toSorted((a, b) => b.score - a.score)
+    : [...facts];
+}
+
+/** Lays out a page's sections, leading Today with its headline, filtered and sorted as chosen. */
+export function arrange(facts: PageFacts, options: ArrangeOptions = {}): Page {
+  const { filter = "all", sort = "date" } = options;
 
   const standouts = new Map<Fact, number>();
   for (const section of sections) {
@@ -58,15 +92,28 @@ export function arrange(facts: PageFacts): Page {
     }
   }
 
+  const todayMatching = matching(facts.today, filter);
+  const headline =
+    strongest(todayMatching.filter((fact) => !isForecast(fact))) ??
+    strongest(
+      todayMatching.filter(
+        (fact) => fact.kind === "record" && fact.status === "forecast",
+      ),
+    );
+
   return {
     date: facts.date,
     headline,
-    today: facts.today.filter((fact) => fact !== headline),
-    comingWeek: facts.comingWeek,
-    pastWeek: facts.pastWeek,
-    pastMonth: facts.pastMonth,
-    thisYear: facts.thisYear,
+    today: ordered(
+      todayMatching.filter((fact) => fact !== headline),
+      sort,
+    ),
+    comingWeek: ordered(matching(facts.comingWeek, filter), sort),
+    pastWeek: ordered(matching(facts.pastWeek, filter), sort),
+    pastMonth: ordered(matching(facts.pastMonth, filter), sort),
+    thisYear: ordered(matching(facts.thisYear, filter), sort),
     standouts,
+    counts: countByType(facts),
   };
 }
 

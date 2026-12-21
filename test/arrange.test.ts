@@ -222,3 +222,61 @@ describe("arrange's standouts", () => {
     expect(page.standouts.get(record)).toBe(1);
   });
 });
+
+describe("filtering and sorting", () => {
+  test("counts every weather type on the unfiltered page even while filtered", () => {
+    const hot = fact({ measure: "maxTemp", direction: "highest", score: 5 });
+    const cold = fact({ measure: "minTemp", direction: "lowest", score: 3 });
+    const wet = fact({ measure: "rain", direction: "highest", score: 4 });
+    const page = arrange(
+      pageFacts({
+        today: [hot, wet],
+        pastWeek: [cold],
+        comingWeek: [longestDay],
+      }),
+      { filter: "rain" },
+    );
+
+    expect(page.counts).toEqual({
+      heat: 1,
+      cold: 1,
+      swing: 0,
+      rain: 1,
+      wind: 0,
+      sun: 1,
+      humidity: 0,
+    });
+    expect(page.headline).toBe(wet);
+    expect(page.today).toEqual([]);
+    expect(page.pastWeek).toEqual([]);
+    expect(page.comingWeek).toEqual([]);
+  });
+
+  test("sorts each section by score descending when sort is 'unusual'", () => {
+    const newer = fact({ date: "2026-11-08", score: 3 });
+    const olderButRarer = fact({
+      date: "2026-11-05",
+      measure: "maxTemp",
+      direction: "highest",
+      score: 6.2,
+    });
+    const middle = fact({
+      date: "2026-11-06",
+      measure: "rain",
+      direction: "highest",
+      score: 4.5,
+    });
+
+    const byDate = arrange(
+      pageFacts({ pastWeek: [newer, middle, olderButRarer] }),
+      { sort: "date" },
+    );
+    expect(byDate.pastWeek).toEqual([newer, middle, olderButRarer]);
+
+    const byUnusual = arrange(
+      pageFacts({ pastWeek: [newer, middle, olderButRarer] }),
+      { sort: "unusual" },
+    );
+    expect(byUnusual.pastWeek).toEqual([olderButRarer, middle, newer]);
+  });
+});

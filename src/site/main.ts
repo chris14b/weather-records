@@ -4,16 +4,28 @@ import { locations } from "../shared/locations.ts";
 import { sunPosition, type SunPosition } from "../shared/sun.ts";
 import type { Weather } from "../shared/weather.ts";
 import { addressFor, startingAddress, startingLocation } from "./address.ts";
+import { pageFor, type SortOrder } from "./arrange.ts";
+import type { FactFilter } from "./fact-types.ts";
 import { sydneyDate } from "./naming.ts";
 import { distanceText, nearestLocation } from "./nearest.ts";
 import { type Locating, render } from "./render.ts";
+import { createSeenTracker, type KeyValueStorage } from "./seen.ts";
 import { forecastWeather, skyStyle } from "./sky.ts";
 import type { SkyPreview } from "./sky-preview.ts";
 
 const storageKey = "location";
+const sortStorageKey = "sort";
 const refreshEvery = 5 * 60_000;
 const skyEvery = 60_000;
 const findingAfter = 400;
+
+function browserStorage(): KeyValueStorage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
 
 function rememberedId(): string | null {
   try {
@@ -27,6 +39,24 @@ function rememberedId(): string | null {
 function remember(id: string): void {
   try {
     localStorage.setItem(storageKey, id);
+  } catch {
+    // Storage can be blocked; the choice lasts until the page is reloaded.
+  }
+}
+
+function rememberedSort(): SortOrder {
+  try {
+    return localStorage.getItem(sortStorageKey) === "unusual"
+      ? "unusual"
+      : "date";
+  } catch {
+    return "date";
+  }
+}
+
+function rememberSort(sort: SortOrder): void {
+  try {
+    localStorage.setItem(sortStorageKey, sort);
   } catch {
     // Storage can be blocked; the choice lasts until the page is reloaded.
   }
@@ -76,6 +106,9 @@ async function start(root: HTMLElement, loaded: FactsFile): Promise<void> {
   const address = startingAddress(new URL(window.location.href), locations);
   replaceAddress(address);
   let location = startingLocation(address, rememberedId(), locations);
+  let filter: FactFilter = "all";
+  let sort: SortOrder = rememberedSort();
+  const seen = createSeenTracker(browserStorage());
   let preview: SkyPreview | undefined;
   let previewPanel: { refresh: () => void } | undefined;
   const paintSky = () => {
@@ -93,13 +126,36 @@ async function start(root: HTMLElement, loaded: FactsFile): Promise<void> {
   };
   let locating: Locating | undefined;
   const show = () => {
+    const now = new Date();
+    const locationFacts = file.locations.find(
+      (l) => l.locationId === location.id,
+    );
+    const activePage =
+      locationFacts === undefined
+        ? undefined
+        : pageFor(locationFacts.pages, sydneyDate(now));
+    const newKeys = seen.observe(file, location.id, activePage, now);
     render(root, {
       file,
       location,
-      now: new Date(),
+      now,
+      filter,
+      sort,
+      newKeys,
       onSelect: (id) => {
         locating = undefined;
         choose(id, ".location-select");
+      },
+      onFilter: (next) => {
+        filter = next;
+        show();
+        root.querySelector<HTMLElement>(`[data-filter="${next}"]`)?.focus();
+      },
+      onSort: (next) => {
+        sort = next;
+        rememberSort(next);
+        show();
+        root.querySelector<HTMLElement>(`[data-sort="${next}"]`)?.focus();
       },
       onLocate: "geolocation" in navigator ? locate : undefined,
       locating,
