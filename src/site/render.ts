@@ -16,12 +16,11 @@ import {
 import { locationChoices } from "./choices.ts";
 import {
   emptyMessage,
-  factGlyph,
   factType,
   factTypes,
   glyphPaths,
   type FactFilter,
-  type FactGlyph,
+  type FactType,
 } from "./fact-types.ts";
 import {
   daylightSentence,
@@ -60,7 +59,7 @@ export function element<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-function glyphSvg(glyph: FactGlyph): SVGSVGElement {
+function glyphSvg(glyph: FactType): SVGSVGElement {
   const svg = document.createElementNS(svgNamespace, "svg");
   svg.setAttribute("viewBox", "0 0 16 16");
   svg.setAttribute("fill", "none");
@@ -79,10 +78,10 @@ function glyphSvg(glyph: FactGlyph): SVGSVGElement {
 }
 
 /** How the page marks a fact: the live feed counts as observed, like the daily files. */
-type ShownStatus = Exclude<ValueStatus, "provisional"> | "daylight";
+type ShownStatus = Exclude<ValueStatus, "provisional">;
 
 function shown(fact: Fact): ShownStatus {
-  if (fact.kind === "daylight") return "daylight";
+  if (fact.kind === "daylight") return "confirmed";
   return fact.status === "provisional" ? "confirmed" : fact.status;
 }
 
@@ -91,7 +90,6 @@ const statusLabels: Record<ShownStatus, string> = {
   partial: "So far",
   forecast: "Forecast",
   conditional: "If it gets there",
-  daylight: "Daylight",
 };
 
 function factMarker(fact: Fact): HTMLElement {
@@ -105,25 +103,26 @@ function factMarker(fact: Fact): HTMLElement {
       "data-type": type,
       "aria-hidden": "true",
     },
-    [glyphSvg(factGlyph(fact))],
+    [glyphSvg(type)],
   );
 }
 
 function legendMarker(status: ShownStatus): HTMLElement {
-  return element(
-    "span",
-    {
-      class: "marker legend-marker",
-      "data-status": status,
-      ...(status === "daylight" ? { "data-type": "sun" } : {}),
-      "aria-hidden": "true",
-    },
-    status === "daylight" ? [glyphSvg("daylight")] : [],
-  );
+  return element("span", {
+    class: "marker legend-marker",
+    "data-status": status,
+    "aria-hidden": "true",
+  });
 }
 
 function newBadge(): HTMLElement {
   return element("span", { class: "new-tag", "aria-hidden": "true" }, ["New"]);
+}
+
+function soFarBadge(): HTMLElement {
+  return element("span", { class: "status-tag", "aria-hidden": "true" }, [
+    statusLabels.partial,
+  ]);
 }
 
 // Read out but not shown: the badge's glow shows standout strength, and its ring shows
@@ -313,7 +312,7 @@ function openDaylightDialog(
     {
       class: "glass why-dialog",
       "data-type": "sun",
-      "data-status": "daylight",
+      "data-status": "confirmed",
       "aria-labelledby": "why-dialog-title",
     },
     [
@@ -321,7 +320,7 @@ function openDaylightDialog(
         element("div", { class: "why-heading-wrap" }, [
           element("div", { class: "why-badges" }, [
             factMarker(fact),
-            element("span", { class: "why-status" }, [statusLabels.daylight]),
+            element("span", { class: "why-status" }, ["Daylight"]),
           ]),
           heading,
         ]),
@@ -468,6 +467,7 @@ function factItem(
     factMarker(fact),
     element("p", {}, [
       ...(isNew ? [newBadge()] : []),
+      ...(status === "partial" ? [soFarBadge()] : []),
       ...phrase(fact, today, standout, isNew),
     ]),
   ];
@@ -929,13 +929,7 @@ function locationSelect(
 }
 
 function legend(): HTMLElement {
-  const statuses: ShownStatus[] = [
-    "confirmed",
-    "partial",
-    "forecast",
-    "conditional",
-    "daylight",
-  ];
+  const statuses: ShownStatus[] = ["confirmed", "forecast", "conditional"];
   return element(
     "ul",
     { class: "legend", "aria-label": "Kinds of fact" },

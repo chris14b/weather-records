@@ -1289,6 +1289,22 @@ h2,
   margin-right: 0;
 }
 
+.status-tag {
+  display: inline-block;
+  margin-right: 0.4rem;
+  padding: 0.06rem 0.42rem;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.08);
+  color: var(--text-soft);
+  font-family: var(--sans);
+  font-size: 0.6875rem;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1.35;
+  vertical-align: 0.08em;
+}
+
 .marker {
   display: inline-flex;
   align-items: center;
@@ -1318,38 +1334,9 @@ h2,
   color: rgb(var(--accent) / 0.85);
 }
 
-/* An observed badge still building up: an outer ring with a tinted core inside. */
-.marker[data-status="partial"] {
-  background: radial-gradient(
-    circle,
-    rgb(var(--accent) / 0.34) 0 54%,
-    transparent 58%
-  );
-  border: 1.75px solid rgb(var(--accent));
-}
-
-/* Half filled, like the sun on the horizon. */
-.marker[data-status="daylight"] {
-  background: linear-gradient(transparent 52%, rgb(var(--accent) / 0.3) 52%);
-  border: 1.5px solid rgb(var(--accent) / 0.8);
-}
-
 .legend-marker {
   width: 1.125rem;
   height: 1.125rem;
-}
-
-.legend-marker .fact-icon {
-  width: 0.75rem;
-  height: 0.75rem;
-}
-
-.legend-marker[data-status="partial"] {
-  background: radial-gradient(
-    circle,
-    rgb(var(--accent) / 0.85) 0 42%,
-    transparent 48%
-  );
 }
 
 /* `--standout` runs from 0 at the section's notable score to 1 at exceptional, and on to 1.5.

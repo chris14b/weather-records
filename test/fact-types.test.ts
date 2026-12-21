@@ -7,7 +7,6 @@ import type {
 } from "../src/shared/facts.ts";
 import {
   emptyMessage,
-  factGlyph,
   factType,
   factTypes,
   glyphPaths,
@@ -55,7 +54,7 @@ const daylight: DaylightFact = {
   text: "the longest day of the year",
 };
 
-describe("factType and factGlyph", () => {
+describe("factType", () => {
   test.each([
     ["maxTemp", "highest", "heat"],
     ["minTemp", "highest", "heat"],
@@ -94,19 +93,16 @@ describe("factType and factGlyph", () => {
   ])[])("classifies %s (%s) as %s", (measure, direction, expected) => {
     const fact = record(measure, direction);
     expect(factType(fact)).toBe(expected);
-    expect(factGlyph(fact)).toBe(expected);
   });
 
-  test("groups daylight with sun while keeping its own horizon glyph", () => {
+  test("groups daylight with sun", () => {
     expect(factType(daylight)).toBe("sun");
-    expect(factGlyph(daylight)).toBe("daylight");
   });
 
   test("defines SVG paths for every glyph", () => {
     for (const { type } of factTypes) {
       expect(glyphPaths[type].length).toBeGreaterThan(0);
     }
-    expect(glyphPaths.daylight.length).toBeGreaterThan(0);
   });
 });
 

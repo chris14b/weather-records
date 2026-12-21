@@ -10,9 +10,6 @@ export type FactType =
 
 export type FactFilter = "all" | FactType;
 
-/** Which SVG glyph a fact draws: daylight has its own horizon sun within the `sun` type. */
-export type FactGlyph = FactType | "daylight";
-
 export interface FactTypeInfo {
   type: FactType;
   label: string;
@@ -50,13 +47,8 @@ export function factType(fact: Fact): FactType {
   return direction === "highest" ? "heat" : "cold";
 }
 
-/** The glyph drawn inside a fact's badge. */
-export function factGlyph(fact: Fact): FactGlyph {
-  return fact.kind === "daylight" ? "daylight" : factType(fact);
-}
-
 /** SVG path `d` commands on a 16×16 viewBox (`stroke="currentColor"`, `fill="none"`). */
-export const glyphPaths: Readonly<Record<FactGlyph, readonly string[]>> = {
+export const glyphPaths: Readonly<Record<FactType, readonly string[]>> = {
   heat: [
     "M8.5 9.9V3.5a1.5 1.5 0 0 0-3 0v6.4a2.6 2.6 0 1 0 3 0Z",
     "M12.25 7.25V3.25",
@@ -87,11 +79,6 @@ export const glyphPaths: Readonly<Record<FactGlyph, readonly string[]>> = {
   sun: [
     "M8 5.25a2.75 2.75 0 1 0 0 5.5 2.75 2.75 0 1 0 0-5.5Z",
     "M8 1.75v1.4M8 12.85v1.4M1.75 8h1.4M12.85 8h1.4M3.58 3.58l1 1M11.42 11.42l1 1M12.42 3.58l-1 1M4.58 11.42l-1 1",
-  ],
-  daylight: [
-    "M2 11.25h12",
-    "M4.75 11.25a3.25 3.25 0 0 1 6.5 0",
-    "M8 4v1.6M3.6 6.85l1.15 1.15M12.4 6.85l-1.15 1.15",
   ],
   humidity: [
     "M6.25 4.75C4.4 7.1 3.25 8.7 3.25 10.4a3 3 0 0 0 6 0c0-1.7-1.15-3.3-3-5.65Z",
