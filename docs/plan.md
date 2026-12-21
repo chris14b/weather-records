@@ -52,21 +52,6 @@ The open tasks, in order of priority. Background and settled decisions are in [A
 
 ---
 
-## T47: Forecast temperature range
-
-**Status:** todo
-
-**Goal:** Facts about the forecast's temperature range, such as "Saturday is forecast to have the biggest temperature range since March".
-
-- Background: observed ranges are ranked (`range`, the day's maximum minus its minimum), but `forecastSeries` in `forecast-facts.ts` only adds the forecast's days to the maximum, minimum and rain series, so the forecast has no range facts.
-- Scope: a range for each forecast day, from its forecast maximum minus its forecast minimum, the night that ends that morning, as for observed days. Today's forecast has no minimum, so today's range takes the observed minimum and the forecast maximum, with the status `forecast`. Rank each against the observed ranges and the forecast's earlier ones, in both directions.
-- Scope: no "what it would take" facts, as for forecast changes: a range moves with two values, and the 2 °C reach is for one.
-- Scope: wording. A range takes "had" (`isHad` in `src/site/naming.ts`), so it already gets "is forecast to have" from `verb`.
-- Scope: selection within the forecast's allowance. The range is its own measure, so it doesn't push out the day's "hottest day" fact, but check that it doesn't crowd the coming week either.
-- Done when: tests cover today's range from an observed minimum, a range between two forecast values and the wording, and [facts.md](facts.md) has the range under Forecasts.
-
----
-
 ## T12: Near-miss facts
 
 **Status:** todo

@@ -107,7 +107,7 @@ The live feed has four values that build up through their window: the maximum to
 
 - **One way only:** a running maximum, rain total or gust gives only "highest" facts, and a running minimum only "lowest" ones. "The hottest day since February" stays true however the day goes on; "the coolest" might not. Its rank can only get stronger.
 - **Single days only:** the series leave a running value out, so it gives no range, day-to-day change, runs of days or calendar periods. Those treat the day as not in yet, and so do the forecast's facts, so later forecast days are compared with today's forecast rather than with part of a day.
-- **The same day's forecast** (`withoutOvertaken`): a forecast fact about the day is dropped once the running value has reached the forecast, since the running fact then says more. A forecast change is dropped once the running value has reached that day's forecast temperature. A "what it would take" fact is kept only while the day hasn't got there yet, and in the other direction while the day can still get there: with 31 °C so far, a top of 32 °C would still make a record, but a top of 28 °C can no longer happen.
+- **The same day's forecast** (`withoutOvertaken`): a forecast fact about the day is dropped once the running value has reached the forecast, since the running fact then says more. A forecast change or temperature range is dropped once the running value has reached that day's forecast temperature. A "what it would take" fact is kept only while the day hasn't got there yet, and in the other direction while the day can still get there: with 31 °C so far, a top of 32 °C would still make a record, but a top of 28 °C can no longer happen.
 
 ### Forecasts
 
@@ -123,6 +123,10 @@ Each forecast maximum and minimum is ranked like an observed day, with the same 
 #### Day-to-day changes
 
 Each forecast day's change in maximum and minimum temperature (`maxTempChange` and `minTempChange`) is worked out from the series with the forecast added (`forecastSeries` and `changeSeries`), so the first forecast day is compared with the last observed day and every later one with the forecast day before. Each is ranked against the observed changes and the forecast's earlier ones, with the status `forecast`. Changes have no "what it would take" facts, because a change moves with two values and the 2°C reach applies to one. A forecast change is dropped by `withoutOvertaken` once the running maximum or minimum for that day reaches the day's forecast temperature.
+
+#### Temperature range
+
+Each forecast day's temperature range (`range`) is worked out from the maximum and minimum series with the forecast added (`forecastSeries` and `rangeSeries`), so today's range uses the observed minimum and forecast maximum, and later days use both forecast values. Each is ranked in both directions against the observed ranges and the forecast's earlier ones, with the status `forecast`. Ranges have no "what it would take" facts, because a range moves with two values and the 2°C reach applies to one. A forecast range is dropped by `withoutOvertaken` once the running maximum or minimum for that day reaches the day's forecast temperature.
 
 #### Rain on each day
 

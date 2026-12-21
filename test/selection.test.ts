@@ -13,6 +13,7 @@ import {
   changeSeries,
   pastYearSeries,
   rainDaySeries,
+  rangeSeries,
   type Series,
 } from "../src/pipeline/series.ts";
 import type {
@@ -855,6 +856,42 @@ describe("selectFacts with a forecast", () => {
     expect(bigDrop?.why.leaders.slice(0, 2)).toEqual([
       { date: "2026-11-08", value: -20, rank: 1 },
       { date: "2026-11-10", value: -20, rank: 1 },
+    ]);
+  });
+
+  test("puts a forecast range beside the day's forecast temperature and includes earlier forecast ranges in its leaders", () => {
+    const max = series("maxTemp", () => 20, {}, "1990-01-01");
+    const min = series("minTemp", () => 15, {}, "1990-01-01");
+    const allSeries = [max, min, rangeSeries(max, min)];
+    const forecast = {
+      days: forecastDays(38, { 2: 35 }),
+      from: addDays(latest, 1),
+    };
+    const { comingWeek } = selectRecords({
+      date: latest,
+      facts: generateCandidates({
+        locationId: "test",
+        series: allSeries,
+        windowEnd: latest,
+        forecast,
+      }),
+      series: allSeries,
+      forecast,
+    });
+
+    const onSunday = comingWeek.filter(
+      ({ date, status }) => date === "2026-11-08" && status === "forecast",
+    );
+    expect(onSunday.map(({ measure }) => measure)).toEqual([
+      "maxTemp",
+      "range",
+    ]);
+    const secondBiggest = comingWeek.find(
+      ({ date, measure }) => date === "2026-11-09" && measure === "range",
+    );
+    expect(secondBiggest?.why.leaders.slice(0, 2)).toEqual([
+      { date: "2026-11-08", value: 23, rank: 1 },
+      { date: "2026-11-09", value: 20, rank: 2 },
     ]);
   });
 

@@ -12,7 +12,12 @@ import { addDays, daysBetween, sydneyDate, sydneyHour } from "./dates.ts";
 import type { ForecastDay } from "./forecast.ts";
 import { maxWindowClosesHour } from "./observations.ts";
 import { rollingComparisons, runRanker } from "./period-facts.ts";
-import { changeSeries, type Series, type SeriesDay } from "./series.ts";
+import {
+  changeSeries,
+  rangeSeries,
+  type Series,
+  type SeriesDay,
+} from "./series.ts";
 import { boundariesBetween, justBeyond } from "./thresholds.ts";
 
 /** A location's forecast, and the first day whose temperatures it gives facts about. */
@@ -51,9 +56,10 @@ export function forecastStart(now: Date): string {
 
 /**
  * Ranks the forecast's maximums and minimums from its start, their day-to-day changes,
- * its rain on each day, and its rain over the next 7 days, against the observed days and
- * the forecast's earlier days. Each except changes also gets a conditional fact for the
- * most notable value within reach. See docs/facts.md.
+ * its temperature ranges, its rain on each day, and its rain over the next 7 days,
+ * against the observed days and the forecast's earlier days. Each except changes and
+ * ranges also gets a conditional fact for the most notable value within reach. See
+ * docs/facts.md.
  */
 export function generateForecastFacts({
   locationId,
@@ -75,10 +81,10 @@ function isForecastMeasure(measure: string): measure is ForecastMeasure {
 }
 
 /**
- * A maximum, minimum, rain or change series with the forecast's values added after the
- * last observed day: temperatures from the forecast's start, changes from the matching
- * series in `allSeries` with the forecast added, and the rain with a 50% chance. Any other
- * series is unchanged.
+ * A maximum, minimum, rain, change or range series with the forecast's values added after
+ * the last observed day: temperatures from the forecast's start, changes and ranges from
+ * the matching series in `allSeries` with the forecast added, and the rain with a 50%
+ * chance. Any other series is unchanged.
  */
 export function forecastSeries<Measure extends FactMeasure>(
   source: Series<Measure>,
@@ -95,6 +101,22 @@ export function forecastSeries<Measure extends FactMeasure>(
     const baseObservedTo = base.days.at(-1)?.date ?? "";
     const forecastDays = changeSeries(forecastSeries(base, forecast))
       .days.filter((day) => day.date > baseObservedTo)
+      .map((day): SeriesDay => ({ ...day, status: "forecast" }));
+    return { ...source, days: [...source.days, ...forecastDays] };
+  }
+  if (source.measure === "range") {
+    const max = allSeries.find((candidate) => candidate.measure === "maxTemp");
+    const min = allSeries.find((candidate) => candidate.measure === "minTemp");
+    if (max === undefined || min === undefined) return source;
+    const maxObservedTo = max.days.at(-1)?.date ?? "";
+    const minObservedTo = min.days.at(-1)?.date ?? "";
+    const forecastDays = rangeSeries(
+      forecastSeries(max, forecast),
+      forecastSeries(min, forecast),
+    )
+      .days.filter(
+        (day) => day.date > maxObservedTo || day.date > minObservedTo,
+      )
       .map((day): SeriesDay => ({ ...day, status: "forecast" }));
     return { ...source, days: [...source.days, ...forecastDays] };
   }
@@ -142,8 +164,10 @@ function dayFacts(
       ...rainChances(locationId, extended, source.days.length, forecast.days),
     ];
   }
-  // A change moves with two values, so the single-day 2 °C reach doesn't apply.
-  if (isChangeMeasure(source.measure)) return facts;
+  // Changes and ranges move with two values, so the single-day 2 °C reach doesn't apply.
+  if (isChangeMeasure(source.measure) || source.measure === "range") {
+    return facts;
+  }
   return facts.flatMap((fact) => {
     const earlier = comparableEarlier(extended, fact);
     const value = conditionalValue(

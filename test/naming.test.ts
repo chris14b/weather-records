@@ -406,6 +406,28 @@ describe("sentence", () => {
     ],
     [
       fact({
+        date: "2026-11-14",
+        measure: "range",
+        status: "forecast",
+        direction: "highest",
+        text: "the biggest temperature range since March",
+        why: { value: 18 },
+      }),
+      "[Saturday] is forecast to have the biggest temperature range since March, at 18\u00a0°C",
+    ],
+    [
+      fact({
+        date: "2026-11-09",
+        measure: "range",
+        status: "forecast",
+        direction: "highest",
+        text: "the biggest temperature range since March",
+        why: { value: 10.7 },
+      }),
+      "[Today] is forecast to have the biggest temperature range since March, at 10.7\u00a0°C",
+    ],
+    [
+      fact({
         date: "2026-11-10",
         measure: "minTemp",
         direction: "lowest",

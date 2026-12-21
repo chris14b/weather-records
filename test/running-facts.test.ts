@@ -303,6 +303,66 @@ describe("withoutOvertaken", () => {
       ),
     ).toEqual([]);
   });
+
+  test("handles forecast ranges using the day's forecast temperatures", () => {
+    const forecast = {
+      from: today,
+      days: [
+        {
+          date: today,
+          minTemp: null,
+          maxTemp: 30,
+          rainChance: 0,
+          rain50: null,
+          rain25: null,
+          iconCode: null,
+          precis: null,
+        },
+        {
+          date: tomorrow,
+          minTemp: 10,
+          maxTemp: 25,
+          rainChance: 0,
+          rain50: null,
+          rain25: null,
+          iconCode: null,
+          precis: null,
+        },
+      ],
+    };
+    const todayRange = forecastFact({
+      measure: "range",
+      direction: "highest",
+      value: 15,
+    });
+    const tomorrowRange = forecastFact({
+      date: tomorrow,
+      measure: "range",
+      direction: "highest",
+      value: 15,
+    });
+
+    expect(
+      withoutOvertaken([todayRange], [runningValue("maxTemp", 29)], forecast),
+    ).toEqual([todayRange]);
+    expect(
+      withoutOvertaken([todayRange], [runningValue("maxTemp", 30)], forecast),
+    ).toEqual([]);
+    expect(
+      withoutOvertaken(
+        [tomorrowRange],
+        [runningValue("minTemp", 11, tomorrow)],
+        forecast,
+      ),
+    ).toEqual([tomorrowRange]);
+    expect(
+      withoutOvertaken(
+        [tomorrowRange],
+        [runningValue("minTemp", 10, tomorrow)],
+        forecast,
+      ),
+    ).toEqual([]);
+  });
 });
 
 describe("selecting facts with running values", () => {

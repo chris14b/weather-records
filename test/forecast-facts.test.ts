@@ -6,7 +6,11 @@ import {
   forecastStart,
   generateForecastFacts,
 } from "../src/pipeline/forecast-facts.ts";
-import { changeSeries, type Series } from "../src/pipeline/series.ts";
+import {
+  changeSeries,
+  rangeSeries,
+  type Series,
+} from "../src/pipeline/series.ts";
 import type { Comparison, FactMeasure } from "../src/shared/facts.ts";
 
 /** Every day from 2016 to `to` at `baseline`, except the days given. */
@@ -523,6 +527,119 @@ describe("generateForecastFacts", () => {
             measure === "maxTempChange" && date === "2026-11-06",
         ),
       ).toBe(false);
+    });
+  });
+
+  describe("temperature range", () => {
+    const withRange = (
+      max: Series<"maxTemp">,
+      min: Series<"minTemp">,
+      days: readonly ForecastDay[],
+      from = "2026-11-06",
+    ) => factsFor([max, min, rangeSeries(max, min)], days, from);
+
+    const ranges = (
+      facts: readonly CandidateFact[],
+      {
+        date,
+        status = "forecast",
+        comparison = "all",
+        direction = "highest",
+      }: Partial<CandidateFact> & { comparison?: Comparison },
+    ) =>
+      facts.find(
+        (fact) =>
+          fact.measure === "range" &&
+          (date === undefined || fact.date === date) &&
+          fact.status === status &&
+          fact.comparison === comparison &&
+          fact.direction === direction,
+      );
+
+    test("ranks today's range from the observed minimum and forecast maximum, with no conditional fact", () => {
+      const max: Series<"maxTemp"> = {
+        ...series("maxTemp", "2026-11-05", 20),
+        measure: "maxTemp",
+      };
+      const min: Series<"minTemp"> = {
+        ...series("minTemp", "2026-11-06", 15, { "2026-11-06": 12.3 }),
+        measure: "minTemp",
+      };
+      const facts = withRange(max, min, forecastDays({ 0: { maxTemp: 30 } }));
+
+      expect(ranges(facts, { date: "2026-11-06" })).toMatchObject({
+        value: 17.7,
+        status: "forecast",
+        rank: 1,
+        ties: 0,
+        since: null,
+      });
+      expect(
+        facts.filter(
+          ({ measure, status }) =>
+            measure === "range" && status === "conditional",
+        ),
+      ).toEqual([]);
+    });
+
+    test("ranks forecast ranges between two forecast values in both directions and against earlier forecast ranges", () => {
+      const max: Series<"maxTemp"> = {
+        ...series("maxTemp", "2026-11-05", 20),
+        measure: "maxTemp",
+      };
+      const min: Series<"minTemp"> = {
+        ...series("minTemp", "2026-11-06", 15),
+        measure: "minTemp",
+      };
+      const facts = withRange(
+        max,
+        min,
+        forecastDays({
+          1: { maxTemp: 32, minTemp: 12 }, // range 20
+          2: { maxTemp: 30, minTemp: 12 }, // range 18
+          3: { maxTemp: 16, minTemp: 15 }, // range 1
+        }),
+      );
+
+      expect(ranges(facts, { date: "2026-11-07" })).toMatchObject({
+        value: 20,
+        rank: 1,
+        status: "forecast",
+      });
+      expect(ranges(facts, { date: "2026-11-08" })).toMatchObject({
+        value: 18,
+        rank: 2,
+        since: { date: "2026-11-07", value: 20 },
+      });
+      expect(
+        ranges(facts, { date: "2026-11-09", direction: "lowest" }),
+      ).toMatchObject({
+        value: 1,
+        rank: 1,
+        status: "forecast",
+      });
+    });
+
+    test("keeps status forecast even when the observed minimum is provisional", () => {
+      const max: Series<"maxTemp"> = {
+        measure: "maxTemp",
+        fullRecord: true,
+        days: [{ date: "2026-11-05", value: 20, status: "confirmed" }],
+      };
+      const min: Series<"minTemp"> = {
+        measure: "minTemp",
+        fullRecord: true,
+        days: [
+          { date: "2026-11-05", value: 15, status: "confirmed" },
+          { date: "2026-11-06", value: 12, status: "provisional" },
+        ],
+      };
+      const facts = withRange(max, min, forecastDays({ 0: { maxTemp: 30 } }));
+
+      expect(ranges(facts, { date: "2026-11-06" })).toMatchObject({
+        value: 18,
+        status: "forecast",
+      });
     });
   });
 });

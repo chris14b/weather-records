@@ -2,7 +2,9 @@ import {
   changingMeasure,
   isChangeMeasure,
   isForecastStatus,
+  type ChangingMeasure,
   type Direction,
+  type FactMeasure,
 } from "../shared/facts.ts";
 import type { CandidateFact } from "./candidates.ts";
 import type { RecentDay } from "./daily-files.ts";
@@ -83,8 +85,9 @@ export function generateRunningFacts({
 
 /**
  * Leaves out the forecast and conditional facts about a running value's day that it has
- * settled: a forecast it has reached, a forecast change whose day's forecast value it has
- * reached, a value it has already passed, and one it has put out of reach.
+ * settled: a forecast it has reached, a forecast change or range whose day's forecast
+ * temperature it has reached, a value it has already passed, and one it has put out of
+ * reach.
  */
 export function withoutOvertaken(
   facts: readonly CandidateFact[],
@@ -95,28 +98,38 @@ export function withoutOvertaken(
     if (!isForecastStatus(fact.status) || fact.period.kind !== "day") {
       return true;
     }
-    const base = isChangeMeasure(fact.measure)
-      ? changingMeasure(fact.measure)
-      : undefined;
-    const measure = base ?? fact.measure;
+    const bases = derivedBases(fact.measure);
+    if (bases !== undefined) {
+      return bases.every((base) => {
+        const current = running.find(
+          (value) => value.measure === base && value.date === fact.date,
+        );
+        const target = forecast?.days.find(({ date }) => date === fact.date)?.[
+          base
+        ];
+        return (
+          current === undefined ||
+          target === undefined ||
+          target === null ||
+          beats(target, current.value, settledWay[base])
+        );
+      });
+    }
     const current = running.find(
-      (value) => value.measure === measure && value.date === fact.date,
+      (value) => value.measure === fact.measure && value.date === fact.date,
     );
     if (current === undefined) return true;
     const way = settledWay[current.measure];
-    if (base !== undefined) {
-      const target = forecast?.days.find(({ date }) => date === fact.date)?.[
-        base
-      ];
-      return (
-        target === undefined ||
-        target === null ||
-        beats(target, current.value, way)
-      );
-    }
     if (fact.status === "forecast" || fact.direction === way) {
       return beats(fact.value, current.value, way);
     }
     return !beats(current.value, fact.value, way);
   });
+}
+
+function derivedBases(
+  measure: FactMeasure,
+): readonly ChangingMeasure[] | undefined {
+  if (measure === "range") return ["maxTemp", "minTemp"];
+  return isChangeMeasure(measure) ? [changingMeasure(measure)] : undefined;
 }
