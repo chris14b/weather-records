@@ -463,10 +463,10 @@ describe("sentence", () => {
         date: "2026-11-16",
         measure: "rain",
         status: "conditional",
-        text: "the wettest since 2022",
+        text: "the wettest 7-day stretch since 2022",
         why: { value: 90.1, forecast: 70, forecastUpper: 140 },
       }),
-      "90.1\u00a0mm in [the 7 days to 16\u00a0November] (forecast 70\u2013140\u00a0mm) would make them the wettest since 2022",
+      "90.1\u00a0mm in [the 7 days to 16\u00a0November] (forecast 70\u2013140\u00a0mm) would make it the wettest 7-day stretch since 2022",
     ],
     [
       fact({
@@ -475,10 +475,10 @@ describe("sentence", () => {
         date: "2026-11-16",
         measure: "rain",
         status: "conditional",
-        text: "the wettest since 2022",
+        text: "the wettest 7-day stretch since 2022",
         why: { value: 90.1, forecast: 70 },
       }),
-      "90.1\u00a0mm in [the 7 days to 16\u00a0November] (forecast 70\u00a0mm) would make them the wettest since 2022",
+      "90.1\u00a0mm in [the 7 days to 16\u00a0November] (forecast 70\u00a0mm) would make it the wettest 7-day stretch since 2022",
     ],
     [
       fact({
@@ -506,10 +506,33 @@ describe("sentence", () => {
         from: "2026-11-05",
         date: "2026-11-07",
         measure: "rain",
-        text: "the wettest since records began in 1859",
+        text: "the wettest 3-day stretch since records began in 1859",
         why: { value: 120.4 },
       }),
-      "[The 3 days to Saturday] were the wettest since records began in 1859, with 120.4\u00a0mm",
+      "[The 3 days to Saturday] were the wettest 3-day stretch since records began in 1859, with 120.4\u00a0mm",
+    ],
+    [
+      fact({
+        period: { kind: "rolling", days: 3 },
+        from: "2026-11-05",
+        date: "2026-11-07",
+        measure: "maxTemp",
+        text: "the hottest 3-day stretch since 2019",
+        why: { value: 35.4 },
+      }),
+      "[The 3 days to Saturday] were the hottest 3-day stretch since 2019, with an average top of 35.4\u00a0°C",
+    ],
+    [
+      fact({
+        period: { kind: "rolling", days: 7 },
+        from: "2026-11-01",
+        date: "2026-11-07",
+        measure: "minTemp",
+        direction: "lowest",
+        text: "the coldest 7-night stretch since July 2025",
+        why: { value: 6.4 },
+      }),
+      "[The 7 nights to Saturday] were the coldest 7-night stretch since July 2025, with an average low of 6.4\u00a0°C",
     ],
     [
       fact({

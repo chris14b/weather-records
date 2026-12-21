@@ -3,8 +3,9 @@
 exports[`selectFacts on real data > chooses the facts at sydney-airport for the 31 days to 2026-10-29 1`] = `
 {
   "pastMonth": [
+    "2026-10-21..2026-10-27 5.36 minTemp the warmest 7-night stretch since 28 March",
+    "2026-10-13..2026-10-15 4.38 maxTemp the coldest 3-day stretch in October since 2023",
     "2026-10-15 4.51 minTemp the coldest in October since 2023",
-    "2026-10-14 4.22 maxTemp the coldest October day since 2024",
     "2026-10-14 5.57 rain the wettest since 18 January",
     "2026-10-13 4.39 solar the gloomiest October day since 2022",
     "2026-10-13 4.14 range the smallest October temperature range since 2018",
@@ -17,8 +18,6 @@ exports[`selectFacts on real data > chooses the facts at sydney-airport for the 
   ],
   "pastWeek": [
     "2026-10-26 2.87 maxTempChange the seventh biggest day-to-day drop in maximum temperature of the year so far",
-    "2026-10-25 2.82 temp9am the warmest 9 am since 21 September",
-    "2026-10-25 5.29 minTemp the warmest since 10 April",
   ],
   "thisYear": [
     "2026-01-01..2026-10-29 4.34 meanTemp so far the warmest year since records began in 1939",
@@ -43,10 +42,11 @@ exports[`selectFacts on real data > chooses the facts at sydney-airport for the 
 exports[`selectFacts on real data > chooses the facts at sydney-observatory-hill for the 31 days to 1986-08-08 1`] = `
 {
   "pastMonth": [
-    "1986-07-28 5.93 maxTemp the coldest day since July 1985",
-    "1986-07-27 8.68 minTemp the coldest since 1970",
+    "1986-07-26..1986-07-28 6.62 maxTemp the coldest 3-day stretch since July 1984",
+    "1986-07-26..1986-07-28 8.68 minTemp the coldest 3-night stretch since 1970",
     "1986-07-26 8.06 minTempChange the third biggest day-to-day drop in minimum temperature since records began in 1859",
     "1986-07-25 5.52 range the second smallest July temperature range since records began in 1859",
+    "1986-07-23..1986-07-25 5.99 minTemp the equal seventh warmest 3-night stretch in July since records began in 1859",
     "1986-07-24 6.02 minTemp the equal seventh warmest in July since records began in 1859",
     "1986-07-23 5.81 maxTempChange the sixth biggest day-to-day rise in maximum temperature in July since records began in 1859",
     "1986-07-23 4.19 maxTemp the hottest day since 18 May",
@@ -54,8 +54,8 @@ exports[`selectFacts on real data > chooses the facts at sydney-observatory-hill
     "1986-08-01..1986-08-08 4.86 rain the wettest since records began in 1858",
   ],
   "pastWeek": [
+    "1986-08-04..1986-08-06 5.46 maxTemp the coldest 3-day stretch in August since 1978",
     "1986-08-06 10.75 rain the wettest since records began in 1858",
-    "1986-08-05 4.55 maxTemp the coldest August day since 1983",
     "1986-08-05 4.15 range the smallest August temperature range since 1977",
     "1986-08-02 3.45 range the biggest temperature range since 25 April",
     "1986-08-02 5.32 minTemp the coldest in August since 1979",
@@ -70,16 +70,19 @@ exports[`selectFacts on real data > chooses the facts at sydney-observatory-hill
 exports[`selectFacts on real data > chooses the facts at sydney-observatory-hill for the 31 days to 2013-01-18 1`] = `
 {
   "pastMonth": [
+    "2013-01-06..2013-01-12 6.55 maxTemp the hottest 7-day stretch since February 2011",
+    "2013-01-06..2013-01-12 5.85 minTemp the warmest 7-night stretch since 1 February 2012",
     "2013-01-09 5.96 maxTempChange the sixth biggest day-to-day drop in maximum temperature in January since records began in 1859",
     "2012-12-31 5.93 solar the sunniest day since January 2011",
     "2012-12-26 5.28 rain the wettest since 12 June",
+    "2012-12-19..2012-12-25 4.34 minTemp the warmest 7-night stretch in December since 2010",
     "2012-12-20 4.91 maxTemp the hottest December day since 2008",
   ],
   "pastWeek": [
+    "2013-01-13..2013-01-15 2.94 maxTemp the coldest 3-day stretch since 27 December 2012",
     "2013-01-15 2.94 minTemp the coldest since 27 December 2012",
     "2013-01-14 2.94 rain the wettest since 26 December 2012",
     "2013-01-13 4.14 solar the gloomiest day since 6 October 2012",
-    "2013-01-12 5.77 minTemp the warmest since 28 February 2012",
   ],
   "thisYear": [
     "2012-12-01..2012-12-31 3.30 solar the sunniest month since 2009",
@@ -98,23 +101,20 @@ exports[`selectFacts on real data > chooses the facts at sydney-observatory-hill
 exports[`selectFacts on real data > chooses the facts at sydney-observatory-hill for the 31 days to 2026-10-13 1`] = `
 {
   "pastMonth": [
-    "2026-09-28..2026-10-04 4.29 rain the wettest since 23 July",
+    "2026-10-06..2026-10-12 5.20 maxTemp the hottest 7-day stretch since 13 April",
+    "2026-09-28..2026-10-04 4.29 rain the wettest 7-day stretch since 23 July",
     "2026-09-27 5.14 maxTemp the coldest spring day since October 2024",
+    "2026-09-20..2026-09-26 6.62 minTemp the sixth warmest 7-night stretch in September since records began in 1859",
     "2026-09-23 4.22 rain the wettest since 17 July",
     "2026-09-22 6.38 maxTempChange the fourth biggest day-to-day drop in maximum temperature in September since records began in 1859",
-    "2026-09-21 4.51 maxTemp the hottest September day since 2023",
-    "2026-09-21 4.43 temp9am the warmest 9 am since 10 January",
-    "2026-09-21 4.17 relHum9am the lowest 9 am humidity since November 2025",
-    "2026-09-21 5.22 minTemp the warmest since 19 March",
+    "2026-09-19..2026-09-21 6.85 maxTemp the equal fourth hottest 3-day stretch in September since records began in 1859",
     "2026-09-19 4.81 minRelHum the lowest humidity since 5 December 2025",
-    "2026-09-19 4.16 relHum3pm the lowest 3 pm humidity since November 2025",
   ],
   "pastWeek": [
     "2026-10-12 5.46 maxTemp the hottest day since 18 February",
-    "2026-10-12 4.49 temp3pm the warmest 3 pm since 10 January",
     "2026-10-12 4.29 maxTempChange the biggest day-to-day rise in maximum temperature of the year so far",
     "2026-10-12 4.21 range the biggest temperature range since 10 January",
-    "2026-10-12 3.29 relHum3pm the equal third lowest 3 pm humidity since November 2025",
+    "2026-10-12 3.62 relHum3pm the second lowest 3 pm humidity since December 2025",
     "2026-10-11 4.89 solar the sunniest day since 24 February",
     "2026-10-09 3.78 minTemp the coldest in October since 2024",
   ],
@@ -148,19 +148,21 @@ exports[`selectFacts on real data > chooses the facts at sydney-olympic-park for
 {
   "pastMonth": [
     "2020-02-04 4.35 maxRelHum the lowest February peak humidity since 2011",
+    "2020-02-01..2020-02-03 5.23 minTemp the warmest 3-night stretch in summer since January 2018",
     "2020-02-02 6.99 minTemp the warmest since February 2017",
     "2020-02-01 4.61 solar the sunniest February day since 2014",
     "2020-02-01 4.32 maxTemp the hottest February day since 2017",
+    "2020-01-30..2020-02-01 4.29 maxTemp the hottest 3-day stretch in February since 2017",
     "2020-01-19 5.13 wind the calmest summer day since 2016",
-    "2020-01-13 4.01 minTemp the coldest in January since 2018",
+    "2020-01-13..2020-01-15 4.01 minTemp the coldest 3-night stretch in January since 2018",
   ],
   "pastWeek": [
     "2020-02-10 7.94 rain the wettest since records began in 2011",
-    "2020-02-08..2020-02-10 7.89 rain the wettest since records began in 2011",
+    "2020-02-08..2020-02-10 7.89 rain the wettest 3-day stretch since records began in 2011",
     "2020-02-09 5.96 wind the windiest summer day since 2011",
     "2020-02-09 5.89 solar the gloomiest day since March 2018",
+    "2020-02-07..2020-02-09 5.31 maxTemp the coldest 3-day stretch in February since 2013",
     "2020-02-09 4.90 minRelHum the most humid summer day since 2016",
-    "2020-02-07 4.19 maxTemp the coldest February day since 2017",
     "2020-02-07 3.82 range the smallest temperature range since 26 August 2019",
     "2020-02-06 2.94 minTempChange the biggest day-to-day rise in minimum temperature in February since 2017",
   ],

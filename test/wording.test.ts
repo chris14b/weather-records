@@ -474,18 +474,35 @@ describe("describeFact", () => {
         period: { kind: "rolling" as const, days: 3 },
         comparison: "all" as const,
       },
-      "the wettest since records began in 1866",
+      "the wettest 3-day stretch since records began in 1866",
     ],
     [
       {
         period: { kind: "rolling" as const, days: 7 },
         comparison: "season" as const,
       },
-      "the wettest in spring since records began in 1866",
+      "the wettest 7-day stretch in spring since records began in 1866",
     ],
     [
       { period: { kind: "rolling" as const, days: 7 }, rank: 2 },
-      "the second wettest in October since records began in 1866",
+      "the second wettest 7-day stretch in October since records began in 1866",
+    ],
+    [
+      {
+        period: { kind: "rolling" as const, days: 3 },
+        measure: "maxTemp" as const,
+        comparison: "all" as const,
+      },
+      "the hottest 3-day stretch since records began in 1866",
+    ],
+    [
+      {
+        period: { kind: "rolling" as const, days: 7 },
+        measure: "minTemp" as const,
+        direction: "lowest" as const,
+        comparison: "month" as const,
+      },
+      "the coldest 7-night stretch in October since records began in 1866",
     ],
     [
       { measure: "meanTemp" as const },
@@ -574,7 +591,7 @@ describe("describeFact", () => {
         comparison: "all" as const,
       },
       "2026-02-08",
-      "the wettest since 8\u00a0February",
+      "the wettest 3-day stretch since 8\u00a0February",
     ],
   ])("words a period's since: %o on %s", (fact, date, expected) => {
     expect(

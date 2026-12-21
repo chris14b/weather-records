@@ -205,9 +205,10 @@ function dayHead(fact: CandidateFact, ranked: string): string {
     .join(" ");
 }
 
-// The site names the period, so a period compared with its own kind needs no noun:
-// "October was the wettest since 2019", "The 3 days to Friday were the wettest in October".
-// Its minimum and rain days need saying: "had the warmest nights".
+// The site names calendar periods, so a month, season or year compared with its own kind
+// needs no noun: "October was the wettest since 2019". Its minimum and rain days need
+// saying: "had the warmest nights". Rolling runs keep their length so the reader knows
+// what is being compared: "the wettest 3-day stretch since 18 October".
 function periodHead(
   { measure, direction, comparison, date }: CandidateFact,
   period: Exclude<Period, { kind: "day" }>,
@@ -219,20 +220,23 @@ function periodHead(
   }
   const head = `the ${ranked}${superlative}`;
   const amongAllMonths = period.kind === "month" && comparison === "all";
-  const noun = periodNouns[measure];
+  const noun = period.kind === "rolling" ? undefined : periodNouns[measure];
   if (noun !== undefined) {
     return amongAllMonths
       ? `the month with the ${ranked}${superlative} ${noun}`
       : `${head} ${noun}`;
   }
   switch (period.kind) {
-    case "rolling":
+    case "rolling": {
+      const span = `${String(period.days)}-${measure === "minTemp" ? "night" : "day"} stretch`;
+      const headWithSpan = `${head} ${span}`;
       if (comparison === "season") {
-        return `${head} in ${comparisonKey(date, "season")}`;
+        return `${headWithSpan} in ${comparisonKey(date, "season")}`;
       }
       return comparison === "month"
-        ? `${head} in ${format(date, { month: "long" })}`
-        : head;
+        ? `${headWithSpan} in ${format(date, { month: "long" })}`
+        : headWithSpan;
+    }
     case "year":
       return period.toDate ? `so far ${head} year` : `${head} year`;
     case "month":

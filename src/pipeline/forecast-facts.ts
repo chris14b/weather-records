@@ -36,7 +36,7 @@ export interface ForecastFactsRequest {
 /** How far beyond a forecast temperature a conditional fact may reach, in °C. */
 const temperatureReach = 2;
 
-const runDays = 7;
+const forecastRunDays = [3, 7] as const;
 
 /**
  * BOM gives no rain range on days with a low chance of rain. Below a 25% chance, the
@@ -56,7 +56,7 @@ export function forecastStart(now: Date): string {
 
 /**
  * Ranks the forecast's maximums and minimums from its start, their day-to-day changes,
- * its temperature ranges, its rain on each day, and its rain over the next 7 days,
+ * its temperature ranges, its rain on each day, and its rain over 3-day and 7-day runs,
  * against the observed days and the forecast's earlier days. Each except changes and
  * ranges also gets a conditional fact for the most notable value within reach. See
  * docs/facts.md.
@@ -271,7 +271,7 @@ function rainChances(
   });
 }
 
-/** The rain in the forecast's 7 days, credited as in `creditRain`. */
+/** The rain in every 3-day and 7-day run of forecast days, credited as in `creditRain`. */
 function rainFacts(
   locationId: string,
   source: Series,
@@ -279,26 +279,47 @@ function rainFacts(
 ): CandidateFact[] {
   const first = source.days[0];
   const observedTo = source.days.at(-1)?.date ?? "";
-  const ahead = days
-    .filter(({ date }) => addDays(date, 1) > observedTo)
-    .slice(0, runDays);
-  const amounts = ahead.flatMap((day) => forecastRain(day) ?? []);
-  const [from, to] = [ahead[0], ahead.at(-1)];
-  if (
-    first === undefined ||
-    from === undefined ||
-    to === undefined ||
-    amounts.length < runDays
-  )
+  if (first === undefined) return [];
+  const ahead = days.filter(({ date }) => addDays(date, 1) > observedTo);
+  return forecastRunDays.flatMap((length) => {
+    if (ahead.length < length) return [];
+    const ranker = runRanker(source, length);
+    const facts: CandidateFact[] = [];
+    for (let start = 0; start <= ahead.length - length; start++) {
+      facts.push(
+        ...runRainFacts(
+          locationId,
+          source.fullRecord,
+          first.date,
+          ranker,
+          ahead.slice(start, start + length),
+          length,
+        ),
+      );
+    }
+    return facts;
+  });
+}
+
+function runRainFacts(
+  locationId: string,
+  fullRecord: boolean,
+  recordStart: string,
+  ranker: ReturnType<typeof runRanker>,
+  window: readonly ForecastDay[],
+  length: number,
+): CandidateFact[] {
+  const amounts = window.flatMap((day) => forecastRain(day) ?? []);
+  const [from, to] = [window[0], window.at(-1)];
+  if (from === undefined || to === undefined || amounts.length < length) {
     return [];
+  }
   const total = sum(amounts.map(({ rain50 }) => rain50));
   if (total === 0) return [];
   const uppers = amounts.flatMap(({ rain25 }) =>
     rain25 === null ? [] : [rain25],
   );
   const upperTotal = uppers.length === amounts.length ? sum(uppers) : undefined;
-
-  const ranker = runRanker(source, runDays);
   const run = {
     from: addDays(from.date, 1),
     date: addDays(to.date, 1),
@@ -311,15 +332,15 @@ function rainFacts(
       locationId,
       date: run.date,
       from: run.from,
-      period: { kind: "rolling", days: runDays },
+      period: { kind: "rolling", days: length },
       measure: "rain",
       direction: "highest",
       value: total,
       status: "forecast",
       comparison,
       ...ranking,
-      recordStart: first.date,
-      fullRecord: source.fullRecord,
+      recordStart,
+      fullRecord,
     };
     const value =
       upperTotal === undefined

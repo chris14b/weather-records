@@ -18,40 +18,6 @@ The open tasks, in order of priority. Background and settled decisions are in [A
 
 ---
 
-## T44: Forecast rain over 3 days
-
-**Status:** todo
-
-**Goal:** Facts about the forecast's wettest 3 days, such as "The 3 days to Sunday are forecast to be the wettest since 2022", beside the existing 7-day total.
-
-- Background: observed rain is ranked over runs of 3 and 7 days (`rollingDays` in `period-facts.ts`), but the forecast only over its first 7 days (`runDays` in `forecast-facts.ts`). A wet weekend inside an otherwise dry week then gets nothing.
-- Scope: every run of 3 forecast days, credited and totalled as the 7-day run is (see Rain over the next 7 days in [facts.md](facts.md)), and ranked with `runRanker` against all runs, the same season and the same month. A day with no rain range and a chance of 50% or more leaves any run holding it unknown.
-- Scope: "what it would take", as for the 7 days: up to the total of the amounts with a 25% chance.
-- Scope: decide whether a run may start on observed days and end on forecast ones, such as the 3 days to tomorrow, when yesterday was wet.
-- Scope: selection. Overlapping 3-day runs, and a 3-day run inside the 7, would say much the same thing. Check that the spell rule (`isPartOfSpell` in `selection.ts`) keeps only the strongest, and that the coming week isn't filled with rain.
-- Background: T38 asks whether the 10:30pm run's forecast should leave day 0 out of its rain. That applies to these runs too.
-- Done when: tests cover a wet run inside a dry week, a run left unknown by a missing range, and the selection beside the 7-day total, and [facts.md](facts.md) is updated.
-
----
-
-## T45: Hot and cold spells
-
-**Status:** todo
-
-**Goal:** Facts about runs of days by their mean temperature, such as "The 3 days to Tuesday were the hottest since 2019" or "the coldest 7 nights since July 2025".
-
-- Background: runs of days are ranked for rain only (`rolling` in `generatePeriodFacts`, `period-facts.ts`). The ranking, the overlap rule and counting each spell once already work for any measure (see Runs of days in [facts.md](facts.md)). This is a different thing from T22: a spell's mean needs no temperature threshold.
-- Scope: runs of 3 and 7 days for the mean maximum and the mean minimum, in both directions: hot and cold days, warm and cold nights. Compare them with all runs, the same season and the same month, as for rain.
-- Scope: every day of a run must have a value, as for rain, since a missing day might have been the hottest. Means are rounded to 0.1 °C, as for calendar periods.
-- Scope: a rule in place of rain's spell rule, which needs a run to start and end wet. A run should get facts only when it says more than a shorter run inside it, so one hot day with two ordinary ones either side isn't "the hottest 3 days". Record the rule in [facts.md](facts.md).
-- Scope: the 2020 Observatory Hill station change. A mean over a few days is more sensitive to the change than one day's extreme, so compare it both ways, as for calendar periods' means (`offsets` from `stationOffsets`).
-- Scope: wording. A run of minimums is its nights: "The 3 nights to Tuesday were the warmest since…". Check `hasNights` and `sentence` in `src/site/naming.ts`.
-- Scope: selection. Runs of days compete with each other within a family, so check that a hot spell and the hottest day in it don't both show, and that heat doesn't push the rain spells out of Past week.
-- Out of scope, unless it turns out easy: the forecast's hot and cold spells. Otherwise add them to the plan as a new task.
-- Done when: tests cover a hot spell, a cold run of nights, a run with a missing day and the new rule, the selection snapshots have been reviewed, and [facts.md](facts.md) is updated.
-
----
-
 ## T12: Near-miss facts
 
 **Status:** todo

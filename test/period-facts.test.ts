@@ -526,6 +526,102 @@ describe("generatePeriodFacts for runs of days", () => {
   });
 });
 
+describe("generatePeriodFacts for hot and cold spells", () => {
+  const maxTemp = series("maxTemp", "2016-01-01", "2026-11-06", (date) => {
+    const heat: Readonly<Record<string, number>> = {
+      // Earlier 3-day heatwave in summer.
+      "2018-01-05": 35,
+      "2018-01-06": 37,
+      "2018-01-07": 36,
+      // Single hot day padded with ordinary ones (must not count as a spell).
+      "2026-10-12": 40,
+      // Real 3-day heatwave: [32, 35, 34], mean 33.7.
+      "2026-10-20": 32,
+      "2026-10-21": 35,
+      "2026-10-22": 34,
+      // Spike with two slightly warm days: excesses [2, 20, 2], single day holds 83%.
+      "2026-10-28": 22,
+      "2026-10-29": 40,
+      "2026-10-30": 22,
+    };
+    return heat[date] ?? 20;
+  });
+  const facts = factsFor(maxTemp, "2026-11-06");
+
+  test("ranks a 3-day hot spell by its rounded mean maximum", () => {
+    expect(
+      find(facts, { period: threeDays, from: "2026-10-20" }),
+    ).toMatchObject({
+      date: "2026-10-22",
+      value: 33.7,
+      rank: 2,
+      since: { date: "2018-01-07", value: 36 },
+    });
+  });
+
+  test("leaves out a single hot day padded with ordinary or barely warm days", () => {
+    const froms = matching(facts, { period: threeDays }).map(
+      ({ from }) => from,
+    );
+
+    expect(froms).toEqual(["2026-10-20"]);
+  });
+
+  test("ranks a cold run of 7 nights both ways and compares against all, season and month", () => {
+    const minTemp = series("minTemp", "2016-01-01", "2026-11-06", (date) =>
+      date >= "2026-10-20" && date <= "2026-10-26" ? 5 : 15,
+    );
+    const coldFacts = factsFor(minTemp, "2026-11-06");
+
+    for (const comparison of ["all", "season", "month"] as const) {
+      expect(
+        find(coldFacts, {
+          period: sevenDays,
+          comparison,
+          direction: "lowest",
+          from: "2026-10-20",
+        }),
+      ).toMatchObject({ date: "2026-10-26", value: 5, rank: 1, since: null });
+    }
+  });
+
+  test("leaves a run with a missing day without a value", () => {
+    const withGap = series("maxTemp", "2016-01-01", "2026-11-06", (date) => {
+      if (date === "2026-10-21") return null;
+      return date >= "2026-10-20" && date <= "2026-10-22" ? 35 : 20;
+    });
+
+    expect(
+      matching(factsFor(withGap, "2026-11-06"), {
+        period: threeDays,
+        from: "2026-10-20",
+      }),
+    ).toEqual([]);
+  });
+
+  test("compares rolling temperature means both ways across a station change", () => {
+    const offsets = [{ from: "2020-09-01", maxTemp: 0.3, minTemp: -0.3 }];
+    const shifted = series("maxTemp", "2016-01-01", "2026-11-06", (date) => {
+      if (date >= "2019-10-20" && date <= "2019-10-22") return 30;
+      if (date >= "2026-10-20" && date <= "2026-10-22") return 30.2;
+      return 20;
+    });
+
+    expect(
+      find(factsFor(shifted, "2026-11-06"), {
+        period: threeDays,
+        from: "2026-10-20",
+      }).rank,
+    ).toBe(1);
+    expect(
+      find(factsFor(shifted, "2026-11-06", offsets), {
+        period: threeDays,
+        from: "2026-10-20",
+      }),
+    ).toMatchObject({ rank: 2, since: { date: "2019-10-22", value: 30 } });
+  });
+});
+
 describe("generatePeriodFacts across a station change", () => {
   const offsets = [{ from: "2020-09-01", maxTemp: 0.3, minTemp: -0.3 }];
   const max = series("maxTemp", "2016-01-01", "2026-02-10", (date) => {

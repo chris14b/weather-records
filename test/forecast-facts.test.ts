@@ -81,8 +81,10 @@ function find(
   );
 }
 
-const runs = (facts: readonly CandidateFact[]) =>
-  facts.filter(({ period }) => period.kind === "rolling");
+const runs = (facts: readonly CandidateFact[], length = 7) =>
+  facts.filter(
+    ({ period }) => period.kind === "rolling" && period.days === length,
+  );
 
 const maxTemps = (values: Readonly<Record<string, number>> = {}) =>
   series("maxTemp", "2026-11-05", 20, values);
@@ -294,6 +296,60 @@ describe("generateForecastFacts", () => {
     test("gives no total for a dry week or a short forecast", () => {
       expect(factsFor([observed], forecastDays())).toEqual([]);
       expect(runs(factsFor([observed], wetWeek().slice(0, 6)))).toEqual([]);
+    });
+  });
+
+  describe("rain over 3 days", () => {
+    const observed = series("rain", "2026-11-06", 0, {
+      "2020-02-08": 30,
+      "2020-02-09": 30,
+      "2020-02-10": 30,
+    });
+    const noRange = { rain50: null, rain25: null };
+
+    test("ranks a wet 3-day run inside an otherwise dry week, with its conditional upper bound", () => {
+      const days = forecastDays({
+        3: { rainChance: 80, rain50: 20, rain25: 35 },
+        4: { rainChance: 80, rain50: 25, rain25: 40 },
+        5: { rainChance: 80, rain50: 20, rain25: 35 },
+      });
+      const facts = runs(factsFor([observed], days), 3);
+
+      expect(find(facts, { date: "2026-11-12" })).toMatchObject({
+        from: "2026-11-10",
+        date: "2026-11-12",
+        period: { kind: "rolling", days: 3 },
+        measure: "rain",
+        value: 65,
+        rank: 2,
+        since: { date: "2020-02-10", value: 90 },
+      });
+      expect(
+        find(facts, { date: "2026-11-12", status: "conditional" }),
+      ).toMatchObject({
+        value: 90.1,
+        forecast: 65,
+        forecastUpper: 110,
+        rank: 1,
+        since: null,
+      });
+    });
+
+    test("leaves only the 3-day runs holding an unknown day empty", () => {
+      const days = forecastDays({
+        0: { rainChance: 80, rain50: 15, rain25: 25 },
+        1: { rainChance: 80, rain50: 15, rain25: 25 },
+        2: { rainChance: 80, rain50: 15, rain25: 25 },
+        3: { ...noRange, rainChance: 60 },
+      });
+      const threeDay = runs(factsFor([observed], days), 3);
+
+      expect(find(threeDay, { date: "2026-11-09" })).toMatchObject({
+        from: "2026-11-07",
+        date: "2026-11-09",
+        value: 45,
+      });
+      expect(threeDay.some(({ date }) => date === "2026-11-10")).toBe(false);
     });
   });
 

@@ -193,7 +193,7 @@ export function periodName(
       }
       return dayName(date, today, byDayOfWeek);
     case "rolling":
-      return `the ${String(period.days)} days to ${dayName(date, today)}`;
+      return `the ${String(period.days)} ${measure === "minTemp" ? "nights" : "days"} to ${dayName(date, today)}`;
     case "month": {
       const month = monthName(start.month);
       if (period.toDate) return `${month} so far`;
@@ -337,7 +337,7 @@ export function amount(
 
 function valueClause({ measure, period, direction, status, why }: Phrased) {
   const value = amount(measure, why.value, isForecastStatus(status));
-  if (period.kind !== "day" && period.kind !== "rolling") {
+  if (period.kind !== "day") {
     if (measure === "maxTemp") return `with an average top of ${value}`;
     if (measure === "minTemp") return `with an average low of ${value}`;
     if (measure === "meanTemp")
@@ -403,11 +403,10 @@ function conditional(fact: Phrased, today: string): Sentence {
     : /^(today|tomorrow|tonight|last night|tomorrow night)$/.test(when)
       ? ""
       : "on ";
-  const them = rolling ? "them" : "it";
   return {
     before: `${what} ${preposition}`,
     subject: when,
-    after: ` (forecast ${forecastRange(measure, forecast, why.forecastUpper)}) would make ${them} ${fact.text}`,
+    after: ` (forecast ${forecastRange(measure, forecast, why.forecastUpper)}) would make it ${fact.text}`,
   };
 }
 

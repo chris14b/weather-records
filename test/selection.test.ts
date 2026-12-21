@@ -296,10 +296,17 @@ describe("selectFacts", () => {
           days.map(({ date, decline }) => [date, top - decline]),
         ),
       );
-    const { pastMonth } = selectAll([
-      descending("maxTemp", 40, 20),
-      descending("minTemp", 30, 10),
-    ]);
+    const hot = descending("maxTemp", 40, 20);
+    const warm = descending("minTemp", 30, 10);
+    const { pastMonth } = selectRecords({
+      date: latest,
+      facts: generateDailyFacts({
+        locationId: "test",
+        series: [hot, warm],
+        windowEnd: latest,
+      }),
+      series: [hot, warm],
+    });
 
     expect(
       pastMonth.filter(({ measure }) => measure === "maxTemp"),
@@ -610,7 +617,7 @@ describe("selectFacts", () => {
         from: "2026-11-02",
         date: "2026-11-04",
         period: { kind: "rolling", days: 3 },
-        text: "the wettest since records began in 2016",
+        text: "the wettest 3-day stretch since records began in 2016",
       },
     ]);
   });
@@ -892,6 +899,59 @@ describe("selectFacts with a forecast", () => {
     expect(secondBiggest?.why.leaders.slice(0, 2)).toEqual([
       { date: "2026-11-08", value: 23, rank: 1 },
       { date: "2026-11-09", value: 20, rank: 2 },
+    ]);
+  });
+
+  test("keeps only the strongest overlapping forecast rain run beside the 7-day total", () => {
+    const observedRain = series("rain", () => 0, {
+      "2020-02-08": 30,
+      "2020-02-09": 30,
+      "2020-02-10": 30,
+      "2020-02-11": 30,
+      "2020-02-12": 30,
+    });
+    const wetWeekend = Array.from({ length: 7 }, (_, index) => {
+      const wet = index >= 4;
+      return {
+        date: addDays(latest, index + 1),
+        minTemp: 15,
+        maxTemp: 20,
+        rainChance: wet ? 80 : 0,
+        rain50: wet ? 25 : null,
+        rain25: wet ? 35 : null,
+        iconCode: null,
+        precis: null,
+      };
+    });
+    const forecast = { days: wetWeekend, from: addDays(latest, 1) };
+    const { comingWeek } = selectRecords({
+      date: latest,
+      facts: generateCandidates({
+        locationId: "test",
+        series: [observedRain],
+        windowEnd: latest,
+        forecast,
+      }),
+      series: [observedRain],
+      forecast,
+    });
+
+    const rollingForecasts = comingWeek.filter(
+      ({ period, status }) =>
+        period.kind === "rolling" && status === "forecast",
+    );
+    expect(
+      rollingForecasts.map(({ from, date, period }) => ({
+        from,
+        date,
+        days: period.kind === "rolling" ? period.days : 0,
+      })),
+    ).toEqual([
+      {
+        from: addDays(latest, 6),
+        date: addDays(latest, 8),
+        days: 3,
+      },
     ]);
   });
 

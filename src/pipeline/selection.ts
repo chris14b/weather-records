@@ -426,10 +426,15 @@ function isPartOfSpell(
   if (isCalendar(fact.period)) return false;
   return facts.some((spell) => {
     const section = sectionFor(spell.fact);
+    const rule =
+      spell.fact.status === "conditional"
+        ? conditionalRule
+        : section === undefined
+          ? undefined
+          : sectionRules[section];
     return (
       spell.fact !== fact &&
       spell.fact.period.kind === "rolling" &&
-      !isForecastStatus(spell.fact.status) &&
       origin(spell.fact.status) === origin(fact.status) &&
       families[spell.fact.measure] === families[fact.measure] &&
       spell.fact.direction === fact.direction &&
@@ -438,12 +443,8 @@ function isPartOfSpell(
         ? spell.score >= score
         : spell.score > score ||
           (spell.score === score && spell.fact.date > fact.date)) &&
-      section !== undefined &&
-      meetsMinimum(
-        spell,
-        sectionRules[section].minimumScore,
-        sectionRules[section],
-      )
+      rule !== undefined &&
+      meetsMinimum(spell, rule.minimumScore, rule)
     );
   });
 }

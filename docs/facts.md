@@ -67,33 +67,33 @@ For example, if the maximums so far are 30, 35, 28, 33, then the 33 is the 2nd h
 
 `generatePeriodFacts` ranks periods longer than a day the same way, with the same fields. A period is named by its last day, its `date`, and also has a `from`. Every period compared with it has the same kind, so the dates in its why are last days too.
 
-| Period                                      | Measures           | Facts for                                    | Comparisons                          |
-| ------------------------------------------- | ------------------ | -------------------------------------------- | ------------------------------------ |
-| `rolling`: the 3 or 7 days to a day         | total rain         | every day in the window                      | all, season, month (of its last day) |
-| `month`, complete                           | the measures below | each that ended in the last 365 days         | all months, the same month           |
-| `season`, complete                          | the same           | the same                                     | the same season                      |
-| `year`, complete                            | the same           | each that ended in the last 365 days         | all years                            |
-| `month`, `season`, `year` so far (`toDate`) | the same           | the current one, to the measure's latest day | the same days of every earlier year  |
+| Period                                      | Measures                       | Facts for                                    | Comparisons                          |
+| ------------------------------------------- | ------------------------------ | -------------------------------------------- | ------------------------------------ |
+| `rolling`: the 3 or 7 days to a day         | total rain, mean max, mean min | every day in the window                      | all, season, month (of its last day) |
+| `month`, complete                           | the measures below             | each that ended in the last 365 days         | all months, the same month           |
+| `season`, complete                          | the same                       | the same                                     | the same season                      |
+| `year`, complete                            | the same                       | each that ended in the last 365 days         | all years                            |
+| `month`, `season`, `year` so far (`toDate`) | the same                       | the current one, to the measure's latest day | the same days of every earlier year  |
 
 - **Measures of a calendar period:** total rain, rain days (`rainDays`), mean maximum, mean minimum, mean temperature (`meanTemp`), mean solar exposure, mean wind speed and mean humidity (`meanRelHum`). The first two are totals and need every day, and the rest are means (see Missing days). Solar, wind and humidity come from the FTP daily files, so they start in 2009 (2011 at Olympic Park), and Observatory Hill has no wind and no solar from 2018-04 to 2020-07, so its periods over those months have no value.
 - **Complete** means the period's last day is no later than the measure's latest day. Until then, it is a period so far. A period so far needs at least 7 days, and a season or year so far must be past its first month, or it would only repeat a shorter one. On its last day, a period is complete instead.
 - **So far** compares, for example, 1–10 November with 1–10 November of every earlier year. 29 February is compared with the 28th in other years.
 - **As it stood:** each complete month and season is ranked against the periods up to and including its own, like a day, so a month that a later one beat (`beatenBy`) isn't shown.
-- **Directions:** both for calendar periods ("the wettest October", "the driest October"). Runs of days have only `highest`, since a dry week is not news.
+- **Directions:** both for calendar periods ("the wettest October", "the driest October") and for temperature runs of days ("the hottest", "the coldest"). Rain runs have only `highest`, since a dry week is not news.
 
 #### Missing days
 
 A period with too many missing days has no value. It isn't compared, and counts towards the fact's `missingDays` and `gaps`, as a missing day does. Nothing is filled in.
 
 - **Rain and rain days** must have every day: a missing day might have been the wettest, or a rain day. A multi-day total counts when it falls wholly inside the period. One that crosses the period's start or end leaves the period incomplete.
-- **Means** (temperature, solar, wind, humidity) are averaged over the days that have values. In each calendar month the period covers, at most a sixth of the days may be missing (5 of 30 or 31, 4 of 28), and no more than 3 in a row. This follows the WMO's rule for monthly means. The multi-day temperature values are left out, as for days. Sydney Airport's multi-day rain totals over 1 mm leave those months without a rain-day count.
+- **Means** (temperature, solar, wind, humidity) are averaged over the days that have values for calendar periods. In each calendar month the period covers, at most a sixth of the days may be missing (5 of 30 or 31, 4 of 28), and no more than 3 in a row. This follows the WMO's rule for monthly means. Rolling temperature runs (3 and 7 days) require every day, as rain does, since a missing day might have been the hottest or coldest. The multi-day temperature values are left out, as for days. Sydney Airport's multi-day rain totals over 1 mm leave those months without a rain-day count.
 - Means are rounded to 0.1, as BOM does for temperature, and rain totals to 0.1 mm.
 
 #### Runs of days
 
 Runs of days overlap, so they need three rules of their own:
 
-- **Spells:** a run gets facts only if it starts and ends wet, and no day in it holds two thirds of its rain (`largestDayShare`). Otherwise it would repeat a shorter run, or one wet day.
+- **Spells:** a run gets facts only if each endpoint beats its baseline in the fact's direction and no single day holds two thirds or more of the total excess over it (`largestDayShare`). For rain the baseline is 0 mm (starts and ends wet, no day holding two thirds of the rain). For maximum and minimum temperatures the baseline is the mean of all days in the same calendar month before the window, with no hand-set degrees. That keeps a single hot day padded with ordinary or barely warm ones from being "the hottest 3 days". Otherwise it would repeat a shorter run, or one extreme day.
 - **Overlaps:** a run that an overlapping earlier run matched or beat gets no facts. During a long wet spell, only the runs that set a new peak count.
 - **Rank:** earlier runs that beat it are counted once per spell, that is, once per stretch of consecutive end days. A week of heavy rain counts once, not once for each run that holds it. `compared` and `comparedSince` count runs, one per day, so a run scores on the same scale as a day.
 
@@ -134,19 +134,19 @@ Each day's rain with a 50% chance is ranked like an observed day's rain, against
 
 Its conditional fact is a **chance** (`rainChances`): BOM's range ends at the amount with a 25% chance, so the day is ranked at exactly that amount, against the observed days and the forecast's earlier days at their 50% amounts. There is one whenever that amount does better than the 50% amount, even if the 50% amount is 0 mm and the day has no forecast fact of its own, as on most showery days: "The 24 hours to 9 am Monday have a 25% chance of being the wettest since 4 November, with 20 mm or more". On 9 November 2026, a showery week, the best of these scored about 3.1, below the 4 a conditional fact needs, so none was shown.
 
-#### Rain over the next 7 days
+#### Rain over 3 and 7 days
 
-The rain amounts with a 50% chance are totalled over the forecast's first 7 days, and ranked as a run of 7 days, against all runs, the same season and the same month.
+The rain amounts with a 50% chance are totalled over every run of 3 forecast days and over the forecast's first 7 days, and ranked as runs of days, against all runs, the same season and the same month. Forecast runs start the day after the last observed rain, so they never mix observed and forecast amounts.
 
-- **Crediting:** observed rain is the 24 hours to 9am, but a forecast day is midnight to midnight. Most of a forecast day's rain falls before 9am the next day, so each day's amount counts towards the next day. The run then starts the day after the last observed rain, with no overlap.
-- **No range:** BOM gives no rain range on days with a low chance of rain. Below a 50% chance, the amount with a 50% chance must be 0 mm, and below 25% so must the amount with a 25% chance. So a day with a chance from 25% to 49% counts as 0 mm towards the total, but leaves what it would take unknown, and there is no conditional fact. A day with no range and a chance of 50% or more, or no chance either, leaves the total unknown, and there is no fact.
-- **No spell rules:** the forecast's run has no spell rules (see Runs of days), since which of its days are wet is too uncertain. A dry forecast gets no fact.
+- **Crediting:** observed rain is the 24 hours to 9am, but a forecast day is midnight to midnight. Most of a forecast day's rain falls before 9am the next day, so each day's amount counts towards the next day. The runs then start from the day after the last observed rain, with no overlap.
+- **No range:** BOM gives no rain range on days with a low chance of rain. Below a 50% chance, the amount with a 50% chance must be 0 mm, and below 25% so must the amount with a 25% chance. So a day with a chance from 25% to 49% counts as 0 mm towards a total, but leaves what it would take unknown, and there is no conditional fact. A day with no range and a chance of 50% or more, or no chance either, leaves any run holding it unknown, and there is no fact for that run.
+- **No spell rules:** the forecast's runs have no spell rules (see Runs of days), since which of their days are wet is too uncertain. A dry run gets no fact.
 
 #### What it would take
 
-For every forecast fact, a **conditional** fact gives the most notable rank and since within reach, at the least value that gets them: "a top of 36.6 °C would make it the hottest November day since records began in 1859".
+For every forecast fact except changes and temperature ranges, a **conditional** fact gives the most notable rank and since within reach, at the least value that gets them: "a top of 36.6 °C would make it the hottest November day since records began in 1859".
 
-- **Within reach:** 2°C beyond the forecast temperature, either way, and for the 7 days' rain up to the total of the amounts with a 25% chance. That total is much less likely than 1 in 4, so the fact never says 25%. A single day's rain is a chance instead (see Rain on each day).
+- **Within reach:** 2°C beyond the forecast temperature, either way, and for a 3-day or 7-day rain run up to the total of the amounts with a 25% chance. That total is much less likely than 1 in 4, so the fact never says 25%. A single day's rain is a chance instead (see Rain on each day).
 - **Least value:** `boundariesBetween` in `thresholds.ts` gives the earlier values that the forecast doesn't beat but the limit does. A value 0.1 beyond the furthest of them gets the same rank and since as the limit itself. T12's near misses can use the same function to find the nearest one.
 - If nothing within reach beats what the forecast already gets, there is no conditional fact.
 
@@ -198,7 +198,7 @@ The measures are grouped into **families** of those that say much the same thing
 
 Calendar periods are grouped more widely: a period's rain total and rain days say much the same, so for each date, direction and kind of period only the strongest of the two shows (`calendarFamilies` in `selection.ts`). Its mean maximum, mean minimum and mean temperature don't compete, and nor do solar, wind and humidity.
 
-A run of days is a **spell**, and stands for what overlaps it. A day fact in the same family and direction inside a spell that scores at least as well is dropped, and so is a weaker overlapping run. So the February 2020 rain at Olympic Park shows as "the wettest 3 days since records began in 2011" beside the wettest day, instead of four wet days in a row. The spell must score enough for its section, or it drops nothing.
+A run of days is a **spell**, and stands for what overlaps it. A day fact in the same family and direction inside a spell that scores at least as well is dropped, and so is a weaker overlapping run. This applies to observed, forecast and conditional spells, each within its own kind (using the conditional bar for conditional spells), so overlapping 3-day and 7-day forecast rain runs show only the strongest. So the February 2020 rain at Olympic Park shows as "the wettest 3 days since records began in 2011" beside the wettest day, instead of four wet days in a row. The spell must score enough for its section, or it drops nothing.
 
 It then fills the sections of a page for one date (`sectionRules`, with the bars for a day's further facts in `furtherFactScores` in `src/shared/facts.ts`, which the site's standout marks share). Each run makes a page for its own date and one for the next, and the site shows the page for the viewer's date (`pageFor` in `src/site/arrange.ts`), or the latest if the updates have stopped. So the page turns over at midnight, and the 10:30pm run's page for tomorrow is the one seen until the 6:30am run.
 
@@ -249,7 +249,7 @@ Today's observed and daylight facts run strongest first, followed by its forecas
   - A since-led fact drops the rank and says "since 8 February", "since 20 December 2025", "since August 2024" or "since 2018", depending on how far back it reaches. For a `month` or `calendarDate` comparison it is always the year: "in November since 2024", never "since November 2024", and "the coldest 9 November since 1999".
 - **Gaps:** a rank-led fact with under 95% coverage names its longest gap, e.g. "(no records from March 2018 to July 2020)". A period says how many earlier ones it left out: "(not counting 16 years with gaps)". At Observatory Hill these are years between 1864 and 1948 with a month or so missing.
 - **Periods:**
-  - The site names the period, so one compared with its own kind has no noun: "the wettest" for an October among Octobers, a spring or a month so far, and "the wettest in spring" for 7 days among spring's. "October was the wettest October" would say it twice.
+  - The site names calendar periods, so one compared with its own kind has no noun: "the wettest" for an October among Octobers, a spring or a month so far. "October was the wettest October" would say it twice. Rolling runs keep their span so the reader knows what is being compared: "the wettest 3-day stretch since 18 October", "the equal second warmest 7-night stretch in December since records began in 1939".
   - Months among all months and years keep theirs: "the third hottest month", "the hottest year", and for the year so far "so far the third hottest year", since "start to the year" reads oddly by November.
   - A period's minimum is its nights: "the warmest nights" (the site says "October had…"), or "the month with the coldest nights" among all months. Its rain days are the same: "the most rain days", "the month with the fewest rain days".
   - The others have no noun: "the warmest" and "the coldest" for the mean temperature, "the sunniest" and "the gloomiest" for solar, "the windiest" and "the calmest", and "the most humid" and "the least humid" ("humid", never "driest", which means rain).
@@ -264,7 +264,7 @@ Today's observed and daylight facts run strongest first, followed by its forecas
 - **Value**, with its unit from the measure: "with a top of 23.6 °C", "with a low of 11.6 °C", "with 49.6 mm", "up 6.7 °C" for a change, "at 79%", "with an average wind speed of 25.6 km/h", "with a gust of 85 km/h", "with an average top of 23.6 °C" for a period, and likewise "an average low", "an average temperature of 21.4 °C", "an average of 22.3 MJ/m² a day", "an average humidity of 63.5%", and "with 14 days" for rain days. Observed values show one decimal, apart from humidity and gusts, which BOM gives in whole numbers, and forecasts show whole degrees as BOM gives them.
 - **Provisional:** shown exactly like a confirmed fact, with no words and the same dot ("Observed" in the legend). The live feed is treated as fact.
 - **Partial:** worded like an observed fact, with no words of its own: "Today is the hottest day since February, with a top of 31.2 °C". Its dot is a ring with a smaller dot inside, an observed dot not yet filled out ("So far" in the legend). The headline has no dot, so a running headline has the mark and "So far" beneath it, with the ripple its dot would have in a list. Screen readers hear "So far" before the sentence.
-- **Conditional:** built around what it needs: "A low of 10 °C tonight (forecast 12 °C) would make it the coldest night in November since 2006", "A top of 36.6 °C on Thursday (forecast 35 °C) would make it…", "90.1 mm in the 7 days to Sunday (forecast 70–140 mm) would make them…". A single day's rain is a chance: "The 24 hours to 9 am Monday have a 25% chance of being the wettest since 4 November, with 20 mm or more".
+- **Conditional:** built around what it needs: "A low of 10 °C tonight (forecast 12 °C) would make it the coldest night in November since 2006", "A top of 36.6 °C on Thursday (forecast 35 °C) would make it…", "90.1 mm in the 7 days to Sunday (forecast 70–140 mm) would make it the wettest 7-day stretch since 2022". A single day's rain is a chance: "The 24 hours to 9 am Monday have a 25% chance of being the wettest since 4 November, with 20 mm or more".
 
 ### Standout marks
 

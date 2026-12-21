@@ -33,6 +33,13 @@ const totalledMeasures: ReadonlySet<FactMeasure> = new Set([
   "rainDays",
 ]);
 
+/** Measures that get 3-day and 7-day rolling run facts. */
+const rollingMeasures: ReadonlySet<FactMeasure> = new Set([
+  "rain",
+  "maxTemp",
+  "minTemp",
+]);
+
 /** Rain totals over this many days to each day. */
 const rollingDays = [3, 7];
 
@@ -85,9 +92,9 @@ interface PeriodValue {
 type ValuedPeriod = PeriodValue & { value: number };
 
 /**
- * Ranks rain totals over the 3 and 7 days to each day in the window, and the totals and
- * means of every complete month, season and year that ended in the last year, and the
- * current month, season and year so far. See
+ * Ranks rain totals and mean maximum/minimum temperatures over the 3 and 7 days to each
+ * day in the window, and the totals and means of every complete month, season and year
+ * that ended in the last year, and the current month, season and year so far. See
  * docs/facts.md.
  */
 export function generatePeriodFacts({
@@ -142,21 +149,28 @@ export function generatePeriodFacts({
       ];
     };
 
-    const rolling =
-      measure === "rain"
-        ? rollingDays.flatMap((days) => {
-            const period: Period = { kind: "rolling", days };
-            const periods = allPeriods(daily, period, lastDay);
+    const rolling = rollingMeasures.has(measure)
+      ? rollingDays.flatMap((days) => {
+          const period: Period = { kind: "rolling", days };
+          const periods = allPeriods(daily, period, lastDay);
+          const directions: readonly Direction[] =
+            measure === "rain" ? ["highest"] : ["highest", "lowest"];
+          return directions.flatMap((direction) => {
             const candidates = periods
               .filter(isValued)
-              .filter((p) => p.toDay >= windowStart && isSpell(daily, p));
+              .filter(
+                (p) =>
+                  p.toDay >= windowStart &&
+                  isSpell(daily, p, direction, measure, windowStart),
+              );
             return rollingComparisons.flatMap((comparison) =>
               candidates.flatMap((candidate) =>
-                fact(period, comparison, periods, candidate, "highest"),
+                fact(period, comparison, periods, candidate, direction),
               ),
             );
-          })
-        : [];
+          });
+        })
+      : [];
 
     const calendar = calendarPeriods.flatMap((kind) =>
       [false, true].flatMap((toDate) => {
@@ -255,15 +269,36 @@ export function runRanker(series: Series, days: number): RunRanker {
 }
 
 /**
- * Whether a run of days says something its days don't: it starts and ends wet, so it
- * isn't a shorter run padded with dry days, and its rain didn't mostly fall on one day.
+ * Whether a run of days says something its days don't: each endpoint beats the baseline
+ * in `direction` (0 mm for rain, the calendar month's mean before the window for
+ * temperature), so it isn't a shorter run padded with ordinary days, and no single day
+ * holds `largestDayShare` or more of the total excess.
  */
-function isSpell(daily: DailyValues, { fromDay, toDay, value }: ValuedPeriod) {
-  if (!(daily.value(fromDay) > 0 && daily.value(toDay) > 0)) return false;
+function isSpell(
+  daily: DailyValues,
+  { fromDay, toDay }: ValuedPeriod,
+  direction: Direction,
+  measure: FactMeasure,
+  windowStart: number,
+): boolean {
+  const baseline = (day: number) =>
+    measure === "rain" ? 0 : daily.monthMean(day, windowStart);
+  const excess = (day: number) => {
+    const base = baseline(day);
+    const val = daily.value(day);
+    return direction === "highest" ? val - base : base - val;
+  };
+  const first = excess(fromDay);
+  const last = excess(toDay);
+  if (!(first > 0 && last > 0)) return false;
+  let total = 0;
+  let largest = 0;
   for (let day = fromDay; day <= toDay; day++) {
-    if (daily.value(day) >= value * largestDayShare) return false;
+    const dayExcess = excess(day);
+    total += dayExcess;
+    if (dayExcess > largest) largest = dayExcess;
   }
-  return true;
+  return total > 0 && largest < total * largestDayShare;
 }
 
 function key(period: PeriodValue, comparison: Comparison): string {
@@ -399,7 +434,7 @@ function allPeriods(
         toDay <= lastDay;
         toDay++
       ) {
-        periods.push(daily.aggregate(toDay - period.days + 1, toDay));
+        periods.push(daily.aggregate(toDay - period.days + 1, toDay, true));
       }
       return periods;
     }
@@ -494,7 +529,13 @@ interface DailyValues {
   firstDay: number;
   /** A day's single-day value, or NaN if it has none. */
   value: (day: number) => number;
-  aggregate: (fromDay: number, toDay: number) => PeriodValue;
+  /** The mean of earlier days in the same calendar month before `beforeDay`. */
+  monthMean: (day: number, beforeDay: number) => number;
+  aggregate: (
+    fromDay: number,
+    toDay: number,
+    requireAllDays?: boolean,
+  ) => PeriodValue;
 }
 
 /**
@@ -557,7 +598,7 @@ function dailyValues(
     return { value: Math.round(total * 10) / 10, isProvisional, offset: 0 };
   };
 
-  const mean = (fromDay: number, toDay: number) => {
+  const mean = (fromDay: number, toDay: number, requireAllDays: boolean) => {
     let total = 0;
     let count = 0;
     let offset = 0;
@@ -573,6 +614,7 @@ function dailyValues(
       monthDays++;
       const dayValue = value(day);
       if (Number.isNaN(dayValue)) {
+        if (requireAllDays) return null;
         monthMissing++;
         run++;
       } else {
@@ -596,14 +638,36 @@ function dailyValues(
     };
   };
 
+  let cachedBefore = Number.NaN;
+  let monthMeans: number[] = [];
+  const monthMean = (day: number, beforeDay: number) => {
+    if (beforeDay !== cachedBefore) {
+      cachedBefore = beforeDay;
+      const sums = Array<number>(12).fill(0);
+      const counts = Array<number>(12).fill(0);
+      for (const { date, value: dayValue } of series.days) {
+        if (dayNumber(date) >= beforeDay) break;
+        const month = Number(date.slice(5, 7)) - 1;
+        sums[month] = (sums[month] ?? 0) + dayValue;
+        counts[month] = (counts[month] ?? 0) + 1;
+      }
+      monthMeans = sums.map((total, month) => {
+        const count = counts[month] ?? 0;
+        return count === 0 ? Number.NaN : total / count;
+      });
+    }
+    const month = Number(dateOf(day).slice(5, 7)) - 1;
+    return monthMeans[month] ?? Number.NaN;
+  };
+
   return {
     firstDay,
     value,
-    aggregate: (fromDay, toDay) => {
-      const result = (totalledMeasures.has(measure) ? sum : mean)(
-        fromDay,
-        toDay,
-      );
+    monthMean,
+    aggregate: (fromDay, toDay, requireAllDays = false) => {
+      const result = totalledMeasures.has(measure)
+        ? sum(fromDay, toDay)
+        : mean(fromDay, toDay, requireAllDays);
       return {
         from: dateOf(fromDay),
         to: dateOf(toDay),
