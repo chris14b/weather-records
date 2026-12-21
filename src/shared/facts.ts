@@ -221,7 +221,7 @@ export interface PageFacts {
 
 export type Section = Exclude<keyof PageFacts, "date">;
 
-/** What a day's second and later facts must score in each section, which its standout marks build on. */
+/** What a day's second and later facts must score in each section. */
 export const furtherFactScores: Readonly<Record<Section, number>> = {
   today: 2.5,
   pastWeek: 2.75,

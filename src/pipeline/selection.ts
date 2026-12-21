@@ -53,7 +53,7 @@ const sectionRules: Record<Section, SectionRule> = {
     minimumRecordScore: Math.log(12),
   },
   // An ordinary week's forecast scores low, and says what is coming, so its bar is a since
-  // of about a week. The standout marks go by `furtherFactScores.comingWeek` instead.
+  // of about a week.
   comingWeek: {
     minimumScore: 2,
     minimumExtraScore: 2,

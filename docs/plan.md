@@ -18,30 +18,6 @@ The open tasks, in order of priority. Background and settled decisions are in [A
 
 ---
 
-## T18: Retuning
-
-**Status:** blocked (on a couple of weeks of output from the scheduled runs, which started on 2026-11-10, so not before about 2026-11-24)
-
-**Goal:** Tune the facts against real output.
-
-- Scope: a pass over scoring, selection and wording, using the output of the scheduled runs. The constants are `sectionRules` (with its `thisYear` rule) and `conditionalRule` in `selection.ts`, and the weights in `scoring.ts`. Weak spots found so far:
-  - Past week is often filled by short sinces such as "the coldest night since 20 October". These are true, but much alike from day to day.
-  - Year-so-far ranks such as "the 9th wettest day of the year so far" or "the 7th biggest day-to-day drop in maximum temperature of the year so far" still get in at around 2.4.
-  - Quiet days give Today nothing at all, as on 2026-10-30, whose only data is a minimum and rain.
-  - Observatory Hill's year so far leaves out 9 to 16 years between 1864 and 1948, each with a month or so missing, so its records carry "(not counting 16 years with gaps)". That is still long for a headline. Allowing a missing month in a year so far might be fairer.
-  - A period so far shows every day until the period ends, so the month so far stays in Past month and the season and year so far are in Past year.
-  - Facts for the calendar date and the day of the week (`comparisonWeights`) were cut from 0.9 and 0.7 to 0.5 and 0.35 on 2026-11-23, so they no longer show unless nothing else says as much (see the Comparison weight section of [facts.md](facts.md)). That left Today empty on 28 of 144 sample days, from 16, so check how often a quiet day is bare, and whether a lower bar for Today or another measure should fill it. The 2020 Observatory Hill station change (minimums about 0.3 °C cooler) matters less now that "coldest for 9 November since…" nights rarely show.
-  - The 9am and 3pm readings are compared only with the past year (see Series in [facts.md](facts.md)), so their facts are sinces within the year or ranks "in the past year". Check how often they get in: they first showed in a selection snapshot as "the lowest 9 am humidity since 21 September".
-  - Gust facts (`gust`, weight 0.9) are new, and come from the runs until the DWO is imported. Check how often a running gust gets into Today. Past-year series now reach full strength with a year rather than 30, so their ranks score much more: check that the readings' and gusts' ranks don't crowd Past week, as at Sydney Airport on 7 November 2026, where "the equal seventh gustiest day in the past year" (3.44) took a place.
-  - Wind facts (`wind`, weight 0.9) are new. Check how often a calm day gets in: at Sydney Airport "the calmest day since 18 October" (1.98) took Past week's last place on 27 October 2026. Olympic Park's sheltered site makes its windiest days much less windy than the airport's.
-  - On 2026-11-16 the one-per-family limit and Past week's 2 a day were dropped, Past week's later facts went from 3.5 to 1.75, Past month's bar from 5 to 3, and wind, solar and humidity left Today. Check Past week and Past month aren't now crowded by weak facts, and Today isn't often bare. Later that day Past week's bar went up to 2.75, as all 12 of its places were filling with facts scoring about 2.4 and up, and the site's standout marks were found to be still on the old bars (3.5 and 5): they now share `furtherFactScores`, so Past month marks from 3.69 rather than 5.69. Check it doesn't now mark too much. Since then every marked fact glows and sends out a ripple, stronger the higher it scores, so marking too much now shows as too much movement.
-  - All caps were removed on 2026-11-23, and a 10-fact per-section cap (keeping the top-scoring ones, `maxSectionFacts`) was added on 2026-12-21 alongside `rollingWeight = 0.9`. At a bar of 3, Past month held 10 to 24 facts per location on 2026-11-22, so its bar went to 4, which gives 5 to 10 (`furtherFactScores.pastMonth`). Check how long Past month, Past week, Today and the coming week run over a few weeks, and raise a bar where it is too long. The coming week's forecast facts need 2 and its conditional facts 4: at one shared bar of 2.75 an ordinary week showed only conditional facts, since they score above the forecast's own.
-  - Past year is new, and was set from one day's output (2026-11-22): a bar of 4 (12 facts at Observatory Hill, 10 at Sydney Airport, 0 to 2 elsewhere, plus short records' outright records, which need log(12), about 2.48, and also apply to the month so far in Past month). The marks start at 4.69, so check they don't mark most of it. On that day Observatory Hill and Sydney Airport were mostly warm-year records, such as "the warmest nights since records began" for May, winter, June and the year so far, which say much the same.
-  - A short record's outright record can still let in weak ones at 2.5 to 3 in Past year, such as "the calmest since 2009" for Sydney Airport (2.60): check how often.
-- Done when: the retuning is reviewed with the user and the snapshot tests updated.
-
----
-
 ## T26: Fact cards
 
 **Status:** todo

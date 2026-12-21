@@ -139,13 +139,13 @@ describe("headlineSize", () => {
 
 describe("standout", () => {
   test.each([
-    ["today", 3.18],
-    ["pastWeek", 3.43],
-    ["pastMonth", 4.68],
-    ["thisYear", 4.68],
-    ["comingWeek", 3.43],
+    ["today", 3.19],
+    ["pastWeek", 3.99],
+    ["pastMonth", 5.49],
+    ["thisYear", 4.69],
+    ["comingWeek", 3.99],
   ] as const)(
-    "doesn't mark a fact in %s scoring %d, under twice as rare as it needs",
+    "doesn't mark a fact in %s scoring %d, under its standout floor",
     (section, score) => {
       expect(standout(fact({ score }), section)).toBeUndefined();
     },
@@ -153,10 +153,10 @@ describe("standout", () => {
 
   test.each([
     ["today", 3.2],
-    ["pastWeek", 3.45],
-    ["pastMonth", 4.7],
+    ["pastWeek", 4],
+    ["pastMonth", 5.5],
     ["thisYear", 4.7],
-    ["comingWeek", 3.45],
+    ["comingWeek", 4],
   ] as const)("marks a fact in %s scoring %d faintly", (section, score) => {
     expect(standout(fact({ score }), section)).toBe(0);
   });
@@ -189,10 +189,10 @@ describe("standout", () => {
   });
 
   test.each([
-    [3.43, undefined],
-    [3.45, 0],
+    [3.99, undefined],
+    [4, 0],
   ])(
-    "judges a conditional fact in Today scoring %d by the coming week's score",
+    "judges a conditional fact in Today scoring %d by the coming week's floor",
     (score, strength) => {
       const conditional = fact({ status: "conditional", score });
       expect(standout(conditional, "today")).toBe(strength);
@@ -202,10 +202,10 @@ describe("standout", () => {
 
 describe("arrange's standouts", () => {
   test.each([
-    [3.43, undefined],
-    [3.45, 0],
+    [3.99, undefined],
+    [4, 0],
   ])(
-    "judges a forecast in Today scoring %d by the coming week's score",
+    "judges a forecast in Today scoring %d by the coming week's floor",
     (score, strength) => {
       const forecast = fact({ status: "forecast", score });
       const page = arrange(pageFacts({ today: [fact({}), forecast] }));

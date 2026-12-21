@@ -1,6 +1,5 @@
 import {
   type Fact,
-  furtherFactScores,
   isForecastStatus,
   type PageFacts,
   type Section,
@@ -131,24 +130,34 @@ const sections: readonly Section[] = [
   "comingWeek",
 ];
 
+/**
+ * Score where a fact starts to glow/ripple in each section. Decoupled from `furtherFactScores`
+ * so quiet months still get marks while exceptional months don't mark most of a section.
+ */
+const standoutFloors: Readonly<Record<Section, number>> = {
+  today: 3.2,
+  pastWeek: 4,
+  pastMonth: 5.5,
+  thisYear: 4.7,
+  comingWeek: 4,
+};
+
 /** About a once-in-2-years day for one measure, and every 3 months or so across them all. */
 const exceptionalScore = 6.5;
 const maxStrength = 1.5;
 
 /**
- * How far a fact stands out in its section, if it does: from 0 at twice as rare as the
- * section needs to 1 at the same exceptional score everywhere, and on to 1.5. Forecasts,
- * conditional or not, keep to the coming week's rules, even in Today. Daylight comes round
- * every year.
+ * How far a fact stands out in its section, if it does: from 0 at the section's standout floor
+ * to 1 at the same exceptional score everywhere, and on to 1.5. Forecasts, conditional or not,
+ * keep to the coming week's floor, even in Today. Daylight comes round every year.
  */
 export function standout(fact: Fact, section: Section): number | undefined {
   if (fact.kind === "daylight") return undefined;
-  const twiceAsRare =
-    furtherFactScores[isForecast(fact) ? "comingWeek" : section] + Math.log(2);
-  if (fact.score < twiceAsRare) return undefined;
+  const floor = standoutFloors[isForecast(fact) ? "comingWeek" : section];
+  if (fact.score < floor) return undefined;
   const strength = Math.min(
     maxStrength,
-    (fact.score - twiceAsRare) / (exceptionalScore - twiceAsRare),
+    (fact.score - floor) / (exceptionalScore - floor),
   );
   return Math.round(strength * 100) / 100;
 }
