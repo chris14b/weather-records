@@ -5,7 +5,7 @@ The open tasks, in order of priority. Background and settled decisions are in [A
 ## How to use this plan
 
 - Each task has a permanent ID, such as `T15`. An ID is never reused or renumbered, and never has a letter after it (no `T5b`). A new task, including one split off another, takes the next ID, and goes where its priority puts it. Its place in the list, not its ID, sets its priority.
-- **Next ID:** T55
+- **Next ID:** T56
 - **Depends on** lists the tasks that must be finished first. A task that is no longer in this plan is finished. Keep every task below the tasks it depends on.
 - The next task is the first one that isn't deferred or blocked and whose dependencies are all finished.
 - Statuses: `todo`, `in progress`, `blocked` (say on what), `deferred` (skip until the user says otherwise). An open task can have **Notes** for whatever a later session needs.
@@ -98,18 +98,18 @@ The open tasks, in order of priority. Background and settled decisions are in [A
 
 ---
 
-## T38: Check the update runs
+## T55: Check the 10 pm forecast's "today" rain
 
 **Status:** todo
 
-**Goal:** Each scheduled run starts on time and gets the data it is timed for.
+**Goal:** Look at one real 10:00 pm (11:00 UTC) forecast file to see whether it gives a rain amount for "today" or leaves it blank, and confirm the 10:30 pm run picked it up.
 
-- Scope: once cron-job.org starts the runs ([starting-runs.md](starting-runs.md)), check from its history and GitHub's run history that each slot gets a `workflow_dispatch` run within a minute or two. The first was cron-job.org's test run at 9:47am on 2026-11-13, which started within seconds and deployed by 9:49am.
-- Scope: check that a scheduled run commits only when the data changed, and that a push run, which also builds the data, still deploys and commits cleanly when the scheduled run has moved `main` on.
-- Scope: from the commits and logs, check that the 10:30am run had last night's minimum, the rain to 9am, the 9am reading and that morning's daily files, that the 4:30pm run saved today's maximum and the 3pm reading, that the later runs overwrote the maximum, and that the 10:30pm run had the maximum from its closed window and BOM's 10pm (11:00 UTC) forecast. If the logs can't show it, have `build:data` print each feed's issue or observation time.
-- Scope: check that the 10:30pm run handles the 11:00 UTC forecast issue, whose day 0 is today with nothing left in it. No such issue had been seen by 2026-11-09. If the parser rejects it, every 10:30pm run fails. If day 0 has a low chance and no rain range there, `forecastRain` counts it as 0 mm, so the 7-day total treats the rest of today as dry; decide whether to leave day 0 out of that issue's rain.
-- Scope: without daylight saving, from April 2027, BOM's schedules come an hour earlier by Sydney's clock. Check one 10:30am run then. If everything else is done before that, defer this part rather than holding the task open.
-- Done when: the runs are shown to get their data, or the times or the pipeline are changed so they do.
+- **Can only be done after 10:00 pm Sydney time** (11:00 UTC), while BOM's late-night forecast is the live one.
+- Scope: after 10:00 pm AEDT, check `ftp://ftp.bom.gov.au/anon/gen/fwo/IDN11060.xml` (or run `npm run build:data` locally, or read a 10:30 pm GitHub Actions run log — `build:data` now prints `forecast=<issuedAt> day0(<date> chance=<n> range=<a-b>)` for each location).
+  1. Confirm the `issue-time-utc` is the 11:00 UTC (10:00 pm AEDT) issue, so the 10:30 pm run gets it.
+  2. Check day 0 ("today"): does it still have a `rainChance` and `precipitation_range`, or leave them blank? If it leaves the range blank with a low chance, `forecastRain` in `src/pipeline/forecast-facts.ts` currently counts it as 0 mm and `rainFacts` includes it in the 7-day total because `addDays(today, 1) > observedTo`. Decide whether to leave day 0 out of that issue's rain.
+- Note: once daylight saving ends in April 2027, BOM's schedules come an hour earlier by Sydney's clock; check one 10:30 am run then if not already checked.
+- Done when: the 10:00 pm forecast issue time and day 0 rain fields are checked, and day 0 rain handling is decided (kept or updated with tests).
 
 **Notes:**
 

@@ -22,7 +22,7 @@ import {
   loadHistories,
   seriesFromSources,
 } from "./saved-series.ts";
-import { parseRunningValues } from "./observations.ts";
+import { parseObservationTime, parseRunningValues } from "./observations.ts";
 import { parseRainSinceMidnight } from "./readings.ts";
 import { withoutRunning } from "./running-facts.ts";
 import { selectFacts } from "./selection.ts";
@@ -41,6 +41,7 @@ export interface BuildRequest {
   now: Date;
   locations?: readonly Location[];
   dirs?: DataDirs;
+  log?: ((message: string) => void) | undefined;
 }
 
 /**
@@ -52,13 +53,21 @@ export async function buildFactsFile({
   now,
   locations = allLocations,
   dirs = dataDirs,
+  log,
 }: BuildRequest): Promise<FactsFile> {
   const cached = withDownloadCache(ftp);
   const feeds = await downloadLiveFeeds(cached);
   const facts: LocationFacts[] = [];
   for (const location of locations) {
     facts.push(
-      await buildLocationFacts({ ftp: cached, feeds, location, now, dirs }),
+      await buildLocationFacts({
+        ftp: cached,
+        feeds,
+        location,
+        now,
+        dirs,
+        log,
+      }),
     );
   }
   return { generatedAt: now.toISOString(), locations: facts };
@@ -70,6 +79,7 @@ interface LocationBuild {
   location: Location;
   now: Date;
   dirs: DataDirs;
+  log?: ((message: string) => void) | undefined;
 }
 
 async function buildLocationFacts({
@@ -78,6 +88,7 @@ async function buildLocationFacts({
   location,
   now,
   dirs,
+  log,
 }: LocationBuild): Promise<LocationFacts> {
   const today = sydneyDate(now);
   const histories = await loadHistories(dirs.raw, location);
@@ -114,7 +125,22 @@ async function buildLocationFacts({
     readings: snapshot.readings,
     gusts: withoutRunningGust(snapshot.gusts, running),
   });
-  const { days } = parseForecast(feeds.forecast, location.forecastArea);
+  const { days, issuedAt } = parseForecast(
+    feeds.forecast,
+    location.forecastArea,
+  );
+  if (log !== undefined) {
+    const obsAt = parseObservationTime(feeds.observations, location);
+    const latestDaily = daily.at(-1)?.date ?? "none";
+    const [day0] = days;
+    const day0Rain =
+      day0 === undefined
+        ? "none"
+        : `${day0.date} chance=${String(day0.rainChance)} range=${String(day0.rain50)}-${String(day0.rain25)}`;
+    log(
+      `${location.id}: obs=${obsAt} daily=${latestDaily} forecast=${issuedAt} day0(${day0Rain})`,
+    );
+  }
   const forecast = { days, from: forecastStart(now) };
   const facts = generateCandidates({
     locationId: location.id,

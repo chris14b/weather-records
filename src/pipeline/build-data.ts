@@ -5,7 +5,7 @@ import { factLine } from "./print.ts";
 
 const ftp = connectToBom();
 try {
-  const file = await buildFactsFile({ ftp, now: new Date() });
+  const file = await buildFactsFile({ ftp, now: new Date(), log: console.log });
   await writeFactsFile(factsPath, file);
 
   console.log(`Wrote ${factsPath} at ${file.generatedAt}`);

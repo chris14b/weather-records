@@ -156,6 +156,16 @@ export function parseRunningValues(
   });
 }
 
+/** The time of a location's latest observation in the feed, as an ISO instant. */
+export function parseObservationTime(
+  bytes: Uint8Array,
+  location: Location,
+): string {
+  return readStation(bytes, location, ({ observedAt }) =>
+    new Date(observedAt).toISOString(),
+  );
+}
+
 function readStation<T>(
   bytes: Uint8Array,
   location: Location,
