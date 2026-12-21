@@ -1,6 +1,6 @@
 # How the pipeline reads and saves data
 
-This explains how the pipeline gets each location's daily data from BOM, what it saves, and the quirks in BOM's files that the code relies on. How that data becomes facts is in [facts.md](facts.md). The sources themselves, and the rules about them, are in [CLAUDE.md](../CLAUDE.md).
+This explains how the pipeline gets each location's daily data from BOM, what it saves, and the quirks in BOM's files that the code relies on. How that data becomes facts is in [facts.md](facts.md). The sources themselves, and the rules about them, are in [AGENTS.md](../AGENTS.md).
 
 ## Modules
 

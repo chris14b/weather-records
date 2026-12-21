@@ -1,6 +1,6 @@
 # Build plan
 
-The open tasks, in order of priority. Background and settled decisions are in [CLAUDE.md](../CLAUDE.md). How the pipeline reads data is in [pipeline.md](pipeline.md), and how it makes facts in [facts.md](facts.md).
+The open tasks, in order of priority. Background and settled decisions are in [AGENTS.md](../AGENTS.md) and [decisions.md](decisions.md). How the pipeline reads data is in [pipeline.md](pipeline.md), and how it makes facts in [facts.md](facts.md).
 
 ## How to use this plan
 
@@ -12,7 +12,7 @@ The open tasks, in order of priority. Background and settled decisions are in [C
 - **When a task is finished, delete it from this plan**, in the same commit as the work. Before deleting it, move anything later sessions need:
   - instructions for an open task go into that task
   - lasting knowledge about the data or the code goes into [pipeline.md](pipeline.md) or [facts.md](facts.md)
-  - decisions go into [CLAUDE.md](../CLAUDE.md)
+  - decisions go into [AGENTS.md](../AGENTS.md) or [decisions.md](decisions.md)
   - history, such as what was tried and dropped, goes in the commit message. Git keeps the old plan (`git log -p --follow -- docs/plan.md`).
 - Refer to tasks by ID, and never to a finished one.
 
@@ -191,7 +191,7 @@ The open tasks, in order of priority. Background and settled decisions are in [C
 
 **Notes:**
 
-- The run times and their reasons are in CLAUDE.md. BOM's forecast schedule there comes from search results quoting its announcement (its site refuses automated requests), and matched the feed on 2026-11-09. The latest observations appeared about 5 minutes after the half-hour then.
+- The run times and their reasons are in [decisions.md](decisions.md). BOM's forecast schedule there comes from search results quoting its announcement (its site refuses automated requests), and matched the feed on 2026-11-09. The latest observations appeared about 5 minutes after the half-hour then.
 - The DWO downloaded on 2026-11-13 for the readings matched the saved 9am and 3pm readings, and every 9am and 3pm reading from 2026-11-07 to 2026-11-12 had been saved at all three locations, so the 10:30am and 4:30pm runs got their readings on those days.
 - GitHub's docs say a run in an hour skipped by daylight saving moves to the next valid time. No run is between 2am and 3am, so it shouldn't matter.
 - GitHub's own schedule, removed on 2026-11-13: its `timezone` field worked, but from 9 to 13 November 2026, six of its eight scheduled runs started 5–51 minutes after a Sydney slot, which read as UTC would be 1–4 hours late. The other two came 2 h 43 m and 5 h 52 m after the 10:30pm slot. The other 25 slots got no run at all. Every run succeeded. The 10:30pm slot ran at 10:35pm on 10 November and 10:41pm on 12 November, after the 11:00 UTC forecast issue, so the parser accepted those issues. Run logs need a signed-in browser, but the public API (`api.github.com/repos/chris14b/weather-records/actions/runs`) gives each run's event and start time without signing in. `gh` belongs to the work account, so don't use it here.
@@ -222,7 +222,7 @@ The open tasks, in order of priority. Background and settled decisions are in [C
 - Scope: check that the ZIPs match the FTP solar values on the dates they share.
   - If they do, load them like the other ZIPs (the CSV columns probably differ, so the loader needs that product's headers), and layer them ZIP first, then the FTP history, like the temperature ZIPs.
   - If they don't, record why in [pipeline.md](pipeline.md) and keep the FTP values only.
-- Scope: update the data sources section of CLAUDE.md, and the solar history's start in the Series section of [facts.md](facts.md).
+- Scope: update the data sources section of AGENTS.md, and the solar history's start in the Series section of [facts.md](facts.md).
 - Done when: the comparison is recorded, and either the solar series starts about 1990 with tests covering the loader and layering, or the reason it doesn't is recorded.
 
 ---
@@ -251,7 +251,7 @@ The open tasks, in order of priority. Background and settled decisions are in [C
     2. Measured offsets, applied cautiously: keep the both-ways rule for period means, with seasonal offsets measured from the overlap instead of a flat 0.3°C. Extend it to daily minimums, and decide about rain.
     3. Restart averages at the new station: compare monthly, seasonal and yearly means only within 066214 ("since 2017"), and keep daily extremes joined.
   - Claude's suggestion on 2026-11-06 was the October 2017 cutover, if BOM confirms the date and the FTP check is clean, with option 2. Option 3 is the alternative if the site should never depend on an offset.
-- Scope, once decided: the config, and a test that recomputes any offsets from the overlap in the ZIPs, so a yearly refresh flags drift. Update CLAUDE.md's Locations section, [facts.md](facts.md) and the snapshot tests.
+- Scope, once decided: the config, and a test that recomputes any offsets from the overlap in the ZIPs, so a yearly refresh flags drift. Update AGENTS.md's Locations section, [facts.md](facts.md) and the snapshot tests.
 - Done when: the research is recorded, the user has chosen, and tests cover the chosen handling.
 
 ---

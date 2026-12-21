@@ -55,7 +55,8 @@ Refresh the ZIPs in `data/raw/` about once a year, or sooner if the build report
 
 ## More documentation
 
-- [CLAUDE.md](CLAUDE.md): the decisions the project has settled on, and how work on it is done
+- [AGENTS.md](AGENTS.md): the decisions the project has settled on, and how work on it is done ([CLAUDE.md](CLAUDE.md) imports it along with [docs/decisions.md](docs/decisions.md))
+- [docs/decisions.md](docs/decisions.md): settled website, hosting and update decisions
 - [docs/pipeline.md](docs/pipeline.md): how the pipeline reads and saves each data source
 - [docs/facts.md](docs/facts.md): how facts are made, ranked, chosen and worded
 - [docs/plan.md](docs/plan.md): the open tasks
