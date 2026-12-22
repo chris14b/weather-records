@@ -989,6 +989,7 @@ h2,
 .figures {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 1.75rem 3rem;
   max-width: 48rem;
   margin: 1.5rem auto 0;
