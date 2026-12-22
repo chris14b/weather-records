@@ -163,62 +163,96 @@ function phrase(
   ];
 }
 
-function leadersList(chart: LeadersChart): HTMLElement {
-  const rows: HTMLElement[] = chart.bars.map((bar) => {
-    const pct = barPercent(bar.value, chart.min, chart.max);
-    return element(
-      "li",
-      {
-        class: bar.isCurrent ? "leader-row current" : "leader-row",
-      },
-      [
-        element("span", { class: "leader-rank" }, [`#${String(bar.rank)}`]),
-        element("span", { class: "leader-date" }, [bar.dateLabel]),
-        element("span", { class: "leader-track", "aria-hidden": "true" }, [
-          element("span", {
-            class: bar.isCurrent ? "leader-bar current" : "leader-bar",
-            style: `width: ${pct.toFixed(1)}%`,
-          }),
-        ]),
-        element("span", { class: "leader-value" }, [bar.valueLabel]),
-      ],
-    );
-  });
-
-  if (chart.extraBar !== null) {
-    const extra = chart.extraBar;
-    const pct = barPercent(extra.value, chart.min, chart.max);
-    const barNodes: HTMLElement[] = [];
-    if (extra.forecastValue !== undefined) {
-      const fPct = barPercent(extra.forecastValue, chart.min, chart.max);
-      barNodes.push(
-        element("span", {
-          class: "leader-bar target",
-          style: `width: ${pct.toFixed(1)}%`,
-        }),
+function leaderBarNodes(
+  bar: {
+    value: number;
+    isCurrent?: boolean;
+    isTarget?: boolean;
+    forecastValue?: number;
+  },
+  min: number,
+  max: number,
+): HTMLElement[] {
+  const pct = barPercent(bar.value, min, max);
+  if (bar.isTarget === true) {
+    const nodes = [
+      element("span", {
+        class: "leader-bar target",
+        style: `width: ${pct.toFixed(1)}%`,
+      }),
+    ];
+    if (bar.forecastValue !== undefined) {
+      const fPct = barPercent(bar.forecastValue, min, max);
+      nodes.push(
         element("span", {
           class: "leader-bar current",
           style: `width: ${Math.max(4, fPct).toFixed(1)}%`,
         }),
       );
-    } else {
-      barNodes.push(
-        element("span", {
-          class: "leader-bar current",
-          style: `width: ${pct.toFixed(1)}%`,
-        }),
-      );
     }
+    return nodes;
+  }
+  return [
+    element("span", {
+      class: bar.isCurrent ? "leader-bar current" : "leader-bar",
+      style: `width: ${pct.toFixed(1)}%`,
+    }),
+  ];
+}
+
+function leadersList(chart: LeadersChart): HTMLElement {
+  const rows: HTMLElement[] = chart.bars.map((bar) => {
+    const rowClass = bar.isTarget
+      ? "leader-row current target"
+      : bar.isCurrent
+        ? "leader-row current"
+        : "leader-row";
+    return element("li", { class: rowClass }, [
+      element("span", { class: "leader-rank" }, [`#${String(bar.rank)}`]),
+      element("span", { class: "leader-date" }, [
+        bar.dateLabel,
+        ...(bar.isTarget
+          ? [element("span", { class: "visually-hidden" }, [" (target)"])]
+          : []),
+      ]),
+      element(
+        "span",
+        { class: "leader-track", "aria-hidden": "true" },
+        leaderBarNodes(bar, chart.min, chart.max),
+      ),
+      element("span", { class: "leader-value" }, [bar.valueLabel]),
+    ]);
+  });
+
+  if (chart.extraBar !== null) {
+    const extra = chart.extraBar;
+    const isTarget = extra.forecastValue !== undefined;
     rows.push(
       element("li", { class: "leader-row current extra" }, [
         element("span", { class: "leader-rank" }, [
           `#${extra.rank.toLocaleString("en-AU")}`,
         ]),
-        element("span", { class: "leader-date" }, [extra.label]),
+        element("span", { class: "leader-date" }, [
+          extra.label,
+          ...(isTarget
+            ? [element("span", { class: "visually-hidden" }, [" (target)"])]
+            : []),
+        ]),
         element(
           "span",
           { class: "leader-track", "aria-hidden": "true" },
-          barNodes,
+          leaderBarNodes(
+            {
+              value: extra.value,
+              isCurrent: true,
+              isTarget,
+              ...(extra.forecastValue === undefined
+                ? {}
+                : { forecastValue: extra.forecastValue }),
+            },
+            chart.min,
+            chart.max,
+          ),
         ),
         element("span", { class: "leader-value" }, [extra.valueLabel]),
       ]),

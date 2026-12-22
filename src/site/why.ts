@@ -78,6 +78,9 @@ export interface LeaderBar {
   value: number;
   valueLabel: string;
   isCurrent: boolean;
+  isTarget?: boolean;
+  forecastValue?: number;
+  forecastLabel?: string;
 }
 
 export interface ExtraBar {
@@ -257,52 +260,59 @@ function chartTitle(fact: RecordFact, isPastYear: boolean): string {
   return "Top comparable values";
 }
 
+function isCurrentLeader(
+  fact: RecordFact,
+  leader: RecordFact["why"]["leaders"][number],
+): boolean {
+  return (
+    leader.date === fact.date && Math.abs(leader.value - fact.why.value) < 1e-9
+  );
+}
+
 function buildChart(
   fact: RecordFact,
   leaders: RecordFact["why"]["leaders"],
   rank: number,
-  forecast: boolean,
   isPastYear: boolean,
 ): LeadersChart {
   const { why, measure } = fact;
-  const currentInLeaders =
-    fact.status !== "conditional" &&
-    leaders.some(
-      (l) => l.date === fact.date && Math.abs(l.value - why.value) < 1e-9,
-    );
+  const isConditional = fact.status === "conditional";
+  const currentInLeaders = leaders.some((l) => isCurrentLeader(fact, l));
 
-  const bars: LeaderBar[] = leaders.map((leader) => ({
-    date: leader.date,
-    dateLabel: leaderDateLabel(fact, leader.date),
-    rank: leader.rank,
-    value: barMagnitude(measure, leader.value),
-    valueLabel: signedAmount(measure, leader.value, forecast),
-    isCurrent:
-      fact.status !== "conditional" &&
-      leader.date === fact.date &&
-      Math.abs(leader.value - why.value) < 1e-9,
-  }));
+  const targetForecast =
+    isConditional && why.forecast !== undefined
+      ? {
+          forecastValue: barMagnitude(measure, why.forecast),
+          forecastLabel: forecastRange(
+            measure,
+            why.forecast,
+            why.forecastUpper,
+          ),
+        }
+      : {};
+
+  const bars: LeaderBar[] = leaders.map((leader) => {
+    const isCurrent = isCurrentLeader(fact, leader);
+    const isTarget = isCurrent && isConditional;
+    return {
+      date: leader.date,
+      dateLabel: leaderDateLabel(fact, leader.date),
+      rank: leader.rank,
+      value: barMagnitude(measure, leader.value),
+      valueLabel: signedAmount(measure, leader.value, false),
+      isCurrent,
+      ...(isTarget ? { isTarget: true, ...targetForecast } : {}),
+    };
+  });
 
   const extraBar: ExtraBar | null = currentInLeaders
     ? null
     : {
         rank,
-        label:
-          fact.status === "conditional"
-            ? `${leaderDateLabel(fact, fact.date)} (target)`
-            : leaderDateLabel(fact, fact.date),
+        label: leaderDateLabel(fact, fact.date),
         value: barMagnitude(measure, why.value),
-        valueLabel: signedAmount(measure, why.value, forecast),
-        ...(fact.status === "conditional" && why.forecast !== undefined
-          ? {
-              forecastValue: barMagnitude(measure, why.forecast),
-              forecastLabel: forecastRange(
-                measure,
-                why.forecast,
-                why.forecastUpper,
-              ),
-            }
-          : {}),
+        valueLabel: signedAmount(measure, why.value, false),
+        ...targetForecast,
       };
 
   const allValues = [
@@ -331,7 +341,7 @@ function coverageSummary(fact: RecordFact, isPastYear: boolean): string | null {
   const base = why.fullRecord
     ? `Records since ${startYear}`
     : `Data since ${startYear}`;
-  if (why.missingDays === 0) return `${base} · no missing days`;
+  if (why.missingDays === 0) return base;
   const missing = `${numberFormat.format(why.missingDays)} missing day${why.missingDays === 1 ? "" : "s"}`;
   if (why.gaps.length === 0) return `${base} · ${missing}`;
   const gaps = `${numberFormat.format(why.gaps.length)} gap${why.gaps.length === 1 ? "" : "s"}`;
@@ -414,7 +424,7 @@ export function whyView(fact: RecordFact): WhyView {
     sinceTitle: sinceTitleFor(fact),
     since,
     coverageLabel: coverageSummary(fact, isPastYear),
-    chart: buildChart(fact, active.leaders, active.rank, forecast, isPastYear),
+    chart: buildChart(fact, active.leaders, active.rank, isPastYear),
   };
 }
 

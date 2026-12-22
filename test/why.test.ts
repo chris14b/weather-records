@@ -144,16 +144,62 @@ describe("whyView", () => {
     expect(view.forecastLabel).toBe("1\u20136\u00a0mm");
     expect(view.rankLabel).toBe("Would be equal 255th of 5,232");
     expect(view.tiesLabel).toBe("3 earlier ties");
-    expect(view.coverageLabel).toBe("Records since 1858 · no missing days");
+    expect(view.coverageLabel).toBe("Records since 1858");
+    expect(view.chart.bars[0]?.valueLabel).toBe("126.0\u00a0mm");
     expect(view.chart.extraBar).toEqual({
       rank: 255,
-      label: "24\u00a0Dec 2026 (target)",
+      label: "24\u00a0Dec 2026",
       value: 15,
-      valueLabel: "15\u00a0mm",
+      valueLabel: "15.0\u00a0mm",
       forecastValue: 1,
       forecastLabel: "1\u20136\u00a0mm",
     });
     expect(view.chart.note).toBe("");
+  });
+
+  it("highlights a conditional rain fact inside the top 10 without duplicating it", () => {
+    const view = whyView(
+      makeFact({
+        date: "2026-12-26",
+        from: "2026-12-24",
+        period: { kind: "rolling", days: 3 },
+        measure: "rain",
+        comparison: "month",
+        status: "conditional",
+        why: {
+          value: 35.1,
+          forecast: 3,
+          forecastUpper: 41,
+          rank: 7,
+          ties: 0,
+          compared: 450,
+          recordStart: "2011-08-01",
+          fullRecord: true,
+          missingDays: 0,
+          gaps: [],
+          record: { date: "2020-12-21", value: 84.4 },
+          since: { date: "2018-12-16", value: 42 },
+          leaders: [
+            { date: "2020-12-21", value: 84.4, rank: 1 },
+            { date: "2026-12-26", value: 35.1, rank: 7 },
+            { date: "2019-12-03", value: 31.2, rank: 8 },
+          ],
+        },
+      }),
+    );
+    expect(view.chart.extraBar).toBeNull();
+    expect(view.chart.bars[1]).toEqual({
+      date: "2026-12-26",
+      dateLabel: "26\u00a0Dec 2026",
+      rank: 7,
+      value: 35.1,
+      valueLabel: "35.1\u00a0mm",
+      isCurrent: true,
+      isTarget: true,
+      forecastValue: 3,
+      forecastLabel: "3\u201341\u00a0mm",
+    });
+    expect(view.chart.bars[0]?.isTarget).toBeUndefined();
   });
 
   it("labels past-year-only comparisons clearly", () => {

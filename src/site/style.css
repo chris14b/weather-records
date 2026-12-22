@@ -1684,6 +1684,12 @@ h2,
   font-weight: 600;
 }
 
+.leader-row.target {
+  background: rgb(var(--accent) / 0.08);
+  outline: 1px dashed rgb(var(--accent) / 0.5);
+  outline-offset: -1px;
+}
+
 .leader-row.extra {
   position: relative;
   margin-top: 0.45rem;
