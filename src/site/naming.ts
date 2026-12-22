@@ -9,6 +9,7 @@ import {
   type FactWhy,
   type RecordFact,
 } from "../shared/facts.ts";
+import { type Coordinates, sunTimes } from "../shared/sun.ts";
 
 const daysOfWeek = [
   "Monday",
@@ -480,7 +481,22 @@ export function duration(minutes: number): string {
     .join(" ");
 }
 
-function daylightValue({ event, sunrise, sunset }: DaylightFact): string {
+/**
+ * A day's daylight rounded to the nearest minute, from the unrounded sun times when
+ * `place` is given so rounding sunrise and sunset separately can't shift it by a minute.
+ */
+export function daylightMinutes(
+  fact: DaylightFact,
+  place?: Coordinates,
+): number {
+  const exact = place && sunTimes(fact.date, place);
+  const start = exact ? exact.sunrise.getTime() : Date.parse(fact.sunrise);
+  const end = exact ? exact.sunset.getTime() : Date.parse(fact.sunset);
+  return Math.round((end - start) / 60_000);
+}
+
+function daylightValue(fact: DaylightFact, place?: Coordinates): string {
+  const { event, sunrise, sunset } = fact;
   switch (event) {
     case "earliestSunrise":
     case "latestSunrise":
@@ -489,10 +505,8 @@ function daylightValue({ event, sunrise, sunset }: DaylightFact): string {
     case "latestSunset":
       return `at ${clockTime(sunset)}`;
     case "longestDay":
-    case "shortestDay": {
-      const minutes = (Date.parse(sunset) - Date.parse(sunrise)) / 60_000;
-      return `with ${duration(Math.round(minutes))} of daylight`;
-    }
+    case "shortestDay":
+      return `with ${duration(daylightMinutes(fact, place))} of daylight`;
   }
 }
 
@@ -504,7 +518,11 @@ const isDayLength = (event: DaylightEvent) =>
  * A turning point in the daylight as a sentence for the viewer's today, without its full
  * stop: "Today is the longest day of the year, with 14 hours 25 minutes of daylight".
  */
-export function daylightSentence(fact: DaylightFact, today: string): Sentence {
+export function daylightSentence(
+  fact: DaylightFact,
+  today: string,
+  place?: Coordinates,
+): Sentence {
   const [present, past] = isDayLength(fact.event)
     ? ["is", "was"]
     : ["has", "had"];
@@ -512,7 +530,7 @@ export function daylightSentence(fact: DaylightFact, today: string): Sentence {
   return {
     before: "",
     subject: capitalise(dayName(fact.date, today)),
-    after: ` ${verb} ${fact.text}, ${daylightValue(fact)}`,
+    after: ` ${verb} ${fact.text}, ${daylightValue(fact, place)}`,
   };
 }
 

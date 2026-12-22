@@ -870,6 +870,23 @@ describe("daylightSentence", () => {
       "Thursday has the latest sunset of the year, at 8:10\u00a0pm",
     );
   });
+
+  test("rounds the unrounded daylight length when given a place", () => {
+    const fact = daylight({
+      sunrise: "2026-12-21T18:42:00.000Z",
+      sunset: "2026-12-22T09:06:00.000Z",
+    });
+    const olympicPark = { latitude: -33.8338, longitude: 151.0718 };
+    const { before, subject, after } = daylightSentence(
+      fact,
+      "2026-12-22",
+      olympicPark,
+    );
+
+    expect(`${before}${subject}${after}`).toBe(
+      "Today is the longest day of the year, with 14 hours 25 minutes of daylight",
+    );
+  });
 });
 
 describe("standoutWord", () => {

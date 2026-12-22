@@ -364,4 +364,70 @@ describe("daylightWhyView", () => {
     expect(view.rows[6]?.value).toBeLessThan(current?.value ?? 0);
     expect(view.daylightLabel).toBe("14 hours 25 minutes");
   });
+
+  it("rounds daylightLabel from unrounded sun times rather than rounded endpoints", () => {
+    const fact: DaylightFact = {
+      kind: "daylight",
+      date: "2026-12-22",
+      event: "longestDay",
+      scope: "year",
+      sunrise: "2026-12-21T18:42:00.000Z",
+      sunset: "2026-12-22T09:06:00.000Z",
+      score: 4.11,
+      text: "the longest day of the year",
+    };
+    const view = daylightWhyView(fact, {
+      latitude: -33.8338,
+      longitude: 151.0718,
+    });
+    const current = view.rows.find((r) => r.isCurrent);
+    expect(current?.valueLabel).toBe("14\u00a0h 24\u00a0m 36\u00a0s");
+    expect(view.daylightLabel).toBe("14 hours 25 minutes");
+  });
+
+  it("shows rounded-to-the-second times and smooth bar values for sunrise facts", () => {
+    const fact: DaylightFact = {
+      kind: "daylight",
+      date: "2026-12-06",
+      event: "earliestSunrise",
+      scope: "season",
+      sunrise: "2026-12-05T18:38:00.000Z",
+      sunset: "2026-12-06T08:55:00.000Z",
+      score: 3.1,
+      text: "the earliest sunrise of summer",
+    };
+    const view = daylightWhyView(fact, {
+      latitude: -33.8338,
+      longitude: 151.0718,
+    });
+    const current = view.rows.find((r) => r.isCurrent);
+    expect(view.title).toBe("Sunrise over the week");
+    expect(view.sunriseLabel).toBe("5:38\u00a0am");
+    expect(current?.valueLabel).toBe("5:37:39\u00a0am");
+    expect(view.rows[0]?.value).toBeGreaterThan(current?.value ?? 0);
+    expect(view.rows[6]?.value).toBeGreaterThan(current?.value ?? 0);
+  });
+
+  it("shows rounded-to-the-second times and smooth bar values for sunset facts", () => {
+    const fact: DaylightFact = {
+      kind: "daylight",
+      date: "2026-01-07",
+      event: "latestSunset",
+      scope: "year",
+      sunrise: "2026-01-06T18:52:00.000Z",
+      sunset: "2026-01-07T09:10:00.000Z",
+      score: 3.5,
+      text: "the latest sunset of the year",
+    };
+    const view = daylightWhyView(fact, {
+      latitude: -33.8607,
+      longitude: 151.205,
+    });
+    const current = view.rows.find((r) => r.isCurrent);
+    expect(view.title).toBe("Sunset over the week");
+    expect(view.sunsetLabel).toBe("8:10\u00a0pm");
+    expect(current?.valueLabel).toBe("8:09:59\u00a0pm");
+    expect(view.rows[0]?.value).toBeLessThan(current?.value ?? 0);
+    expect(view.rows[6]?.value).toBeLessThan(current?.value ?? 0);
+  });
 });

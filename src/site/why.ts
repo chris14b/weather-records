@@ -11,6 +11,7 @@ import {
   amount,
   capitalise,
   clockTime,
+  daylightMinutes,
   duration,
   forecastRange,
   longDate,
@@ -452,16 +453,38 @@ export interface DaylightWhyView {
   max: number;
 }
 
-function clockMinutes(instant: Date): number {
+const clockSecondsFormat = new Intl.DateTimeFormat("en-AU", {
+  timeZone: "Australia/Sydney",
+  hour: "numeric",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h12",
+});
+
+function roundToSecond(instant: Date): Date {
+  return new Date(Math.round(instant.getTime() / 1000) * 1000);
+}
+
+function clockSeconds(instant: Date): number {
   const sydney = new Intl.DateTimeFormat("en-AU", {
     timeZone: "Australia/Sydney",
     hour: "numeric",
     minute: "numeric",
+    second: "numeric",
     hourCycle: "h23",
-  }).formatToParts(instant);
+  }).formatToParts(roundToSecond(instant));
   const hour = Number(sydney.find((p) => p.type === "hour")?.value ?? 0);
   const minute = Number(sydney.find((p) => p.type === "minute")?.value ?? 0);
-  return hour * 60 + minute;
+  const second = Number(sydney.find((p) => p.type === "second")?.value ?? 0);
+  return hour * 3600 + minute * 60 + second;
+}
+
+function clockTimeWithSeconds(instant: Date): string {
+  const parts = clockSecondsFormat.formatToParts(roundToSecond(instant));
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? "";
+  const period = part("dayPeriod").toLowerCase();
+  return `${part("hour")}:${part("minute")}:${part("second")}\u00a0${period}`;
 }
 
 function shortDayMonth(date: string): string {
@@ -481,9 +504,6 @@ export function daylightWhyView(
   fact: DaylightFact,
   place: Coordinates,
 ): DaylightWhyView {
-  const daylightMinutes = Math.round(
-    (Date.parse(fact.sunset) - Date.parse(fact.sunrise)) / 60_000,
-  );
   const isSunrise =
     fact.event === "earliestSunrise" || fact.event === "latestSunrise";
   const isSunset =
@@ -500,14 +520,14 @@ export function daylightWhyView(
       (times.sunset.getTime() - times.sunrise.getTime()) / 1000,
     );
     const value = isSunrise
-      ? clockMinutes(times.sunrise)
+      ? clockSeconds(times.sunrise)
       : isSunset
-        ? clockMinutes(times.sunset)
+        ? clockSeconds(times.sunset)
         : totalSeconds;
     const valueLabel = isSunrise
-      ? clockTime(times.sunrise.toISOString())
+      ? clockTimeWithSeconds(times.sunrise)
       : isSunset
-        ? clockTime(times.sunset.toISOString())
+        ? clockTimeWithSeconds(times.sunset)
         : durationWithSeconds(totalSeconds);
     rows.push({
       date,
@@ -532,7 +552,7 @@ export function daylightWhyView(
   return {
     sunriseLabel: clockTime(fact.sunrise),
     sunsetLabel: clockTime(fact.sunset),
-    daylightLabel: duration(daylightMinutes),
+    daylightLabel: duration(daylightMinutes(fact, place)),
     title,
     rows,
     min: isEarliest ? lo - span * 0.2 : lo - span * 0.4,

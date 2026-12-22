@@ -148,12 +148,13 @@ function spoken(
 function phrase(
   fact: Fact,
   today: string,
+  location: Location,
   standout: number | undefined,
   isNew: boolean,
 ): Children {
   const { before, subject, after } =
     fact.kind === "daylight"
-      ? daylightSentence(fact, today)
+      ? daylightSentence(fact, today, location)
       : sentence(fact, today);
   return [
     ...spoken(fact, standout, isNew),
@@ -300,7 +301,7 @@ function openDaylightDialog(
 ): void {
   closeWhyDialog();
   const view = daylightWhyView(fact, location);
-  const { before, subject, after } = daylightSentence(fact, today);
+  const { before, subject, after } = daylightSentence(fact, today, location);
 
   const closeButton = element(
     "button",
@@ -502,7 +503,7 @@ function factItem(
     element("p", {}, [
       ...(isNew ? [newBadge()] : []),
       ...(status === "partial" ? [soFarBadge()] : []),
-      ...phrase(fact, today, standout, isNew),
+      ...phrase(fact, today, location, standout, isNew),
     ]),
   ];
   const attrs: Record<string, string> = {
@@ -677,7 +678,7 @@ function headline(
   );
 
   const node = element("p", { class: "headline", "data-status": status }, [
-    ...phrase(fact, today, standout, isNew),
+    ...phrase(fact, today, location, standout, isNew),
   ]);
   const size = headlineSize(fact.score);
   node.style.fontSize = `min(${String(size)}rem, ${String(size * 3.2)}vw)`;
