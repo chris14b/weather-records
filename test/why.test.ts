@@ -216,7 +216,7 @@ describe("whyView", () => {
     expect(view.recordTitle).toBe("Past-year highest");
     expect(view.sinceTitle).toBe("Last as hot");
     expect(view.coverageLabel).toBeNull();
-    expect(view.chart.title).toBe("Top values in the past year");
+    expect(view.chart.title).toBe("Highest values in the past year");
   });
 
   it("uses pastYearContext for short-term since facts on long-term series", () => {
@@ -261,7 +261,7 @@ describe("whyView", () => {
     });
     expect(view.sinceTitle).toBe("Last as cold");
     expect(view.coverageLabel).toBeNull();
-    expect(view.chart.title).toBe("Top values in the past year");
+    expect(view.chart.title).toBe("Lowest values in the past year");
     expect(view.chart.bars).toHaveLength(2);
   });
 

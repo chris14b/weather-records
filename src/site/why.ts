@@ -250,7 +250,8 @@ function leaderDateLabel(fact: RecordFact, date: string): string {
 }
 
 function chartTitle(fact: RecordFact, isPastYear: boolean): string {
-  if (isPastYear) return "Top values in the past year";
+  const extreme = fact.direction === "lowest" ? "Lowest" : "Highest";
+  if (isPastYear) return `${extreme} values in the past year`;
   if ("toDate" in fact.period && fact.period.toDate) {
     const [, month = "1", day = "1"] = fact.date.split("-");
     const cutoff = `${String(Number(day))}\u00a0${shortMonths[Number(month) - 1] ?? ""}`;
@@ -258,7 +259,7 @@ function chartTitle(fact: RecordFact, isPastYear: boolean): string {
     if (fact.period.kind === "season") return `Seasons to ${cutoff}`;
     return `Months to ${cutoff}`;
   }
-  return "Top comparable values";
+  return `${extreme} comparable values`;
 }
 
 function isCurrentLeader(
