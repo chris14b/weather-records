@@ -318,9 +318,14 @@ function buildChart(
       };
 
   const allValues = [
-    ...bars.map((b) => b.value),
-    ...(extraBar === null ? [] : [extraBar.value]),
-    ...(extraBar?.forecastValue === undefined ? [] : [extraBar.forecastValue]),
+    ...bars.flatMap((b) =>
+      b.forecastValue === undefined ? [b.value] : [b.value, b.forecastValue],
+    ),
+    ...(extraBar === null
+      ? []
+      : extraBar.forecastValue === undefined
+        ? [extraBar.value]
+        : [extraBar.value, extraBar.forecastValue]),
   ];
   const { min, max } = chartScale(measure, allValues);
 

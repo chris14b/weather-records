@@ -1741,6 +1741,11 @@ h2,
   background: rgb(var(--accent));
 }
 
+.leader-bar.current.over {
+  border-radius: 0 999px 999px 0;
+  min-width: 2px;
+}
+
 .leader-bar.target {
   background: rgb(var(--accent) / 0.2);
   border: 1px dashed rgb(var(--accent));

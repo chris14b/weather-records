@@ -202,6 +202,59 @@ describe("whyView", () => {
     expect(view.chart.bars[0]?.isTarget).toBeUndefined();
   });
 
+  it("includes an in-list conditional target's forecast value in the chart scale", () => {
+    const view = whyView(
+      makeFact({
+        date: "2026-12-25",
+        period: { kind: "day" },
+        measure: "maxTemp",
+        direction: "lowest",
+        comparison: "season",
+        status: "conditional",
+        why: {
+          value: 18.5,
+          forecast: 20,
+          rank: 1,
+          ties: 0,
+          compared: 1380,
+          recordStart: "2011-08-01",
+          fullRecord: true,
+          missingDays: 0,
+          gaps: [],
+          record: { date: "2026-12-25", value: 18.5 },
+          since: null,
+          leaders: [
+            { date: "2026-12-25", value: 18.5, rank: 1 },
+            { date: "2016-12-12", value: 18.9, rank: 2 },
+            { date: "2019-12-03", value: 19.2, rank: 3 },
+          ],
+        },
+      }),
+    );
+    expect(view.chart.extraBar).toBeNull();
+    expect(view.chart.max).toBeGreaterThan(20);
+    expect(
+      barPercent(
+        view.chart.bars[0]?.forecastValue ?? 0,
+        view.chart.min,
+        view.chart.max,
+      ),
+    ).toBeLessThan(100);
+    expect(
+      barPercent(
+        view.chart.bars[0]?.value ?? 0,
+        view.chart.min,
+        view.chart.max,
+      ),
+    ).toBeLessThan(
+      barPercent(
+        view.chart.bars[0]?.forecastValue ?? 0,
+        view.chart.min,
+        view.chart.max,
+      ),
+    );
+  });
+
   it("labels past-year-only comparisons clearly", () => {
     const view = whyView(
       makeFact({

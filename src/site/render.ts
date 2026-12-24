@@ -184,12 +184,21 @@ function leaderBarNodes(
     ];
     if (bar.forecastValue !== undefined) {
       const fPct = barPercent(bar.forecastValue, min, max);
-      nodes.push(
-        element("span", {
-          class: "leader-bar current",
-          style: `width: ${Math.max(4, fPct).toFixed(1)}%`,
-        }),
-      );
+      if (fPct > pct) {
+        nodes.push(
+          element("span", {
+            class: "leader-bar current over",
+            style: `left: ${pct.toFixed(1)}%; width: ${(fPct - pct).toFixed(1)}%`,
+          }),
+        );
+      } else {
+        nodes.push(
+          element("span", {
+            class: "leader-bar current",
+            style: `width: ${Math.max(4, fPct).toFixed(1)}%`,
+          }),
+        );
+      }
     }
     return nodes;
   }
