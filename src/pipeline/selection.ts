@@ -208,7 +208,11 @@ export function selectFacts({
       ),
     ].map(([key, group]) => [key, group.reduce(stronger).score]),
   );
+  const running = strongest.filter(
+    ({ fact }) => fact.status === "partial" && sectionFor(fact) !== undefined,
+  );
   const chosen = strongest
+    .filter((candidate) => !repeatsRunning(candidate, running))
     .filter(
       (candidate) =>
         candidate.fact.status !== "conditional" ||
@@ -492,6 +496,26 @@ function isAllTimeRecord({
     ties === 0 &&
     pastYear === undefined &&
     (comparison === "all" || isCalendar(period))
+  );
+}
+
+/** Whether a forecast says the same record as the day's running value, so it adds nothing. */
+function repeatsRunning(
+  candidate: ScoredFact,
+  running: readonly ScoredFact[],
+): boolean {
+  if (candidate.fact.status !== "forecast") return false;
+  return running.some(
+    ({ fact, lead }) =>
+      lead === candidate.lead &&
+      fact.date === candidate.fact.date &&
+      fact.measure === candidate.fact.measure &&
+      fact.direction === candidate.fact.direction &&
+      fact.comparison === candidate.fact.comparison &&
+      (lead === "since"
+        ? fact.since?.date === candidate.fact.since?.date
+        : fact.rank === candidate.fact.rank &&
+          fact.ties === candidate.fact.ties),
   );
 }
 

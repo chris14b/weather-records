@@ -441,4 +441,114 @@ describe("selecting facts with running values", () => {
       nightFact,
     );
   });
+
+  test("drops a forecast that leads with the same since as the running value", () => {
+    // Enough colder nights earlier that the rank is outside the top 10, so both lead
+    // with the same `since` (2026-10-20).
+    const olderColder = Object.fromEntries(
+      Array.from({ length: 12 }, (_, i) => [
+        `2025-10-${String(i + 1).padStart(2, "0")}`,
+        10,
+      ]),
+    );
+    const allSeries = [
+      series("maxTemp", 25),
+      series("minTemp", 20, { ...olderColder, "2026-10-20": 15 }),
+    ];
+    const forecast: { days: ForecastDay[]; from: string } = {
+      from: today,
+      days: [
+        {
+          date: today,
+          minTemp: null,
+          maxTemp: 25,
+          rainChance: 0,
+          rain50: null,
+          rain25: null,
+          iconCode: null,
+          precis: null,
+        },
+        {
+          date: tomorrow,
+          minTemp: 16,
+          maxTemp: 25,
+          rainChance: 0,
+          rain50: null,
+          rain25: null,
+          iconCode: null,
+          precis: null,
+        },
+      ],
+    };
+    const running = [runningValue("minTemp", 16.2, tomorrow)];
+    const { today: todayFacts } = selectFacts({
+      date: today,
+      facts: generateCandidates({
+        locationId: "test",
+        series: allSeries,
+        windowEnd: today,
+        forecast,
+        running,
+      }),
+      series: allSeries,
+      forecast,
+    });
+
+    expect(shown(todayFacts)).toContainEqual({
+      date: tomorrow,
+      measure: "minTemp",
+      status: "partial",
+    });
+    expect(shown(todayFacts)).not.toContainEqual({
+      date: tomorrow,
+      measure: "minTemp",
+      status: "forecast",
+    });
+  });
+
+  test("drops a forecast that leads with the same rank and ties as the running value", () => {
+    const allSeries = [
+      series("maxTemp", 20, { "2026-02-10": 35 }),
+      series("minTemp", 15),
+    ];
+    const forecast: { days: ForecastDay[]; from: string } = {
+      from: today,
+      days: [
+        {
+          date: today,
+          minTemp: null,
+          maxTemp: 34,
+          rainChance: 0,
+          rain50: null,
+          rain25: null,
+          iconCode: null,
+          precis: null,
+        },
+      ],
+    };
+    const running = [runningValue("maxTemp", 32)];
+    const { today: todayFacts } = selectFacts({
+      date: today,
+      facts: generateCandidates({
+        locationId: "test",
+        series: allSeries,
+        windowEnd: today,
+        forecast,
+        running,
+      }),
+      series: allSeries,
+      forecast,
+    });
+
+    expect(shown(todayFacts)).toContainEqual({
+      date: today,
+      measure: "maxTemp",
+      status: "partial",
+    });
+    expect(shown(todayFacts)).not.toContainEqual({
+      date: today,
+      measure: "maxTemp",
+      status: "forecast",
+    });
+  });
 });
