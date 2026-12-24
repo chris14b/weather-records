@@ -2,6 +2,7 @@ import type { ForecastArea } from "../shared/locations.ts";
 import { weatherForIcon } from "../shared/weather.ts";
 import { addDays } from "./dates.ts";
 import { inContext } from "./errors.ts";
+import { type SavedRow } from "./saved-table.ts";
 import {
   attribute,
   child,
@@ -165,4 +166,54 @@ function optionalText(
   if (matching.length > 1) throw new Error(`more than one ${type}`);
   const [element] = matching;
   return element === undefined ? undefined : text(element);
+}
+
+/**
+ * The last rain range BOM published for each forecast day, in mm (50% and 25% amounts).
+ * Used when BOM omits `precipitation_range` from a day's forecast once the day has started.
+ */
+export const forecastRainSchema = {
+  rain50: "number",
+  rain25: "number",
+} as const;
+
+export type SavedForecastRain = SavedRow<typeof forecastRainSchema>;
+
+/** The forecast days that carry both ends of a rain range, to save for later runs. */
+export function savedForecastRain(
+  days: readonly ForecastDay[],
+): SavedForecastRain[] {
+  return days.flatMap(({ date, rain50, rain25 }) =>
+    rain50 !== null && rain25 !== null ? [{ date, rain50, rain25 }] : [],
+  );
+}
+
+/**
+ * Fills in a missing rain range from the last one saved for that date when the chance of
+ * rain is at least 50% (below 50%, a missing range means 0 mm rather than a dropped field).
+ */
+export function withSavedRain(
+  days: readonly ForecastDay[],
+  saved: readonly SavedForecastRain[],
+): ForecastDay[] {
+  const byDate = new Map(saved.map((row) => [row.date, row]));
+  return days.map((day) => {
+    if (
+      day.rain50 !== null ||
+      day.rain25 !== null ||
+      day.rainChance === null ||
+      day.rainChance < 50
+    ) {
+      return day;
+    }
+    const fallback = byDate.get(day.date);
+    if (
+      fallback === undefined ||
+      fallback.rain50 === null ||
+      fallback.rain25 === null
+    ) {
+      return day;
+    }
+    return { ...day, rain50: fallback.rain50, rain25: fallback.rain25 };
+  });
 }

@@ -2,6 +2,7 @@ import { mkdir, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { FactsFile, LocationFacts } from "../shared/facts.ts";
 import {
+  currentStation,
   locations as allLocations,
   type Location,
   stationOffsets,
@@ -10,7 +11,12 @@ import { generateCandidates } from "./candidates.ts";
 import { addDays, sydneyDate } from "./dates.ts";
 import { daylightAround } from "./daylight-facts.ts";
 import { forecastStart } from "./forecast-facts.ts";
-import { parseForecast } from "./forecast.ts";
+import {
+  forecastRainSchema,
+  parseForecast,
+  savedForecastRain,
+  withSavedRain,
+} from "./forecast.ts";
 import { type Ftp, withDownloadCache } from "./ftp.ts";
 import { updateFtpHistory } from "./ftp-history.ts";
 import { withoutRunningGust } from "./gusts.ts";
@@ -22,6 +28,7 @@ import {
   loadHistories,
   seriesFromSources,
 } from "./saved-series.ts";
+import { mergeRows, readSavedRows, writeSavedRows } from "./saved-table.ts";
 import { parseObservationTime, parseRunningValues } from "./observations.ts";
 import { parseRainSinceMidnight } from "./readings.ts";
 import { withoutRunning } from "./running-facts.ts";
@@ -125,10 +132,19 @@ async function buildLocationFacts({
     readings: snapshot.readings,
     gusts: withoutRunningGust(snapshot.gusts, running),
   });
-  const { days, issuedAt } = parseForecast(
-    feeds.forecast,
-    location.forecastArea,
+  const parsed = parseForecast(feeds.forecast, location.forecastArea);
+  const { issuedAt } = parsed;
+  const forecastRainPath = join(
+    dirs.forecastRain,
+    `${currentStation(location).station}.csv`,
   );
+  const savedRain = mergeRows(
+    forecastRainSchema,
+    await readSavedRows(forecastRainPath, forecastRainSchema),
+    savedForecastRain(parsed.days),
+  ).filter(({ date }) => date >= today);
+  await writeSavedRows(forecastRainPath, forecastRainSchema, savedRain);
+  const days = withSavedRain(parsed.days, savedRain);
   if (log !== undefined) {
     const obsAt = parseObservationTime(feeds.observations, location);
     const latestDaily = daily.at(-1)?.date ?? "none";

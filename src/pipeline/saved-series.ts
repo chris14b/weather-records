@@ -19,6 +19,7 @@ export interface DataDirs {
   snapshots: string;
   readings: string;
   gusts: string;
+  forecastRain: string;
   ftpHistory: string;
 }
 
@@ -30,6 +31,7 @@ export const dataDirs: DataDirs = {
   snapshots: join(dataRoot, "recent/snapshots"),
   readings: join(dataRoot, "recent/readings"),
   gusts: join(dataRoot, "recent/gusts"),
+  forecastRain: join(dataRoot, "recent/forecast-rain"),
   ftpHistory: join(dataRoot, "ftp-history"),
 };
 

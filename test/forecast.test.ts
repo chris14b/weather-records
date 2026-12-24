@@ -1,6 +1,11 @@
 import { describe, expect, test } from "vitest";
 import { locations, type Location } from "../src/shared/locations.ts";
-import { parseForecast } from "../src/pipeline/forecast.ts";
+import {
+  type ForecastDay,
+  parseForecast,
+  savedForecastRain,
+  withSavedRain,
+} from "../src/pipeline/forecast.ts";
 import { fixture } from "./live-feeds.ts";
 
 const [observatoryHill, airport] = locations as [Location, Location];
@@ -129,5 +134,68 @@ describe("parseForecast", () => {
     },
   ])("fails when $problem", ({ xml, error }) => {
     expect(() => parse(xml())).toThrow(error);
+  });
+});
+
+function forecastDay(overrides: Partial<ForecastDay>): ForecastDay {
+  return {
+    date: "2026-12-25",
+    minTemp: null,
+    maxTemp: 20,
+    rainChance: 95,
+    rain50: null,
+    rain25: null,
+    iconCode: 12,
+    precis: "Rain.",
+    ...overrides,
+  };
+}
+
+describe("savedForecastRain and withSavedRain", () => {
+  test("extracts only days with both ends of a rain range", () => {
+    const days = [
+      forecastDay({ date: "2026-12-25", rain50: null, rain25: null }),
+      forecastDay({ date: "2026-12-26", rain50: 20, rain25: 70 }),
+      forecastDay({ date: "2026-12-27", rain50: 0, rain25: 8 }),
+    ];
+
+    expect(savedForecastRain(days)).toEqual([
+      { date: "2026-12-26", rain50: 20, rain25: 70 },
+      { date: "2026-12-27", rain50: 0, rain25: 8 },
+    ]);
+  });
+
+  test("fills in a missing range when chance is at least 50%", () => {
+    const days = [
+      forecastDay({ date: "2026-12-25", rainChance: 95 }),
+      forecastDay({
+        date: "2026-12-26",
+        rainChance: 95,
+        rain50: 25,
+        rain25: 90,
+      }),
+      forecastDay({ date: "2026-12-27", rainChance: 30 }),
+    ];
+    const saved = [
+      { date: "2026-12-25", rain50: 20, rain25: 70 },
+      { date: "2026-12-26", rain50: 10, rain25: 40 },
+      { date: "2026-12-27", rain50: 5, rain25: 15 },
+    ];
+
+    expect(withSavedRain(days, saved)).toEqual([
+      forecastDay({
+        date: "2026-12-25",
+        rainChance: 95,
+        rain50: 20,
+        rain25: 70,
+      }),
+      forecastDay({
+        date: "2026-12-26",
+        rainChance: 95,
+        rain50: 25,
+        rain25: 90,
+      }),
+      forecastDay({ date: "2026-12-27", rainChance: 30 }),
+    ]);
   });
 });
