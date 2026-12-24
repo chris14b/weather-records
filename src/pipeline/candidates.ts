@@ -92,14 +92,15 @@ export function generateCandidates(
   request: CandidatesRequest,
 ): CandidateFact[] {
   const { forecast, running = [] } = request;
+  const settled = settledValues(running);
   return withoutOvertaken(
     [
-      ...generateDailyFacts({ ...request, settled: settledValues(running) }),
+      ...generateDailyFacts({ ...request, settled }),
       ...generatePeriodFacts(request),
       ...generateRunningFacts({ ...request, running }),
       ...(forecast === undefined
         ? []
-        : generateForecastFacts({ ...request, forecast })),
+        : generateForecastFacts({ ...request, forecast, settled })),
     ],
     running,
     forecast,

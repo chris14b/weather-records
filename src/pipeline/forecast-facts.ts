@@ -7,7 +7,13 @@ import {
   type FactMeasure,
 } from "../shared/facts.ts";
 import type { CandidateFact } from "./candidates.ts";
-import { dayKey, generateDailyFacts, rank } from "./daily-facts.ts";
+import {
+  beats,
+  dayKey,
+  generateDailyFacts,
+  rank,
+  type SettledValue,
+} from "./daily-facts.ts";
 import { addDays, daysBetween, sydneyDate, sydneyHour } from "./dates.ts";
 import type { ForecastDay } from "./forecast.ts";
 import { maxWindowClosesHour } from "./observations.ts";
@@ -31,6 +37,8 @@ export interface ForecastFactsRequest {
   locationId: string;
   series: readonly Series[];
   forecast: ForecastInput;
+  /** Running values that count as earlier days for later forecasts in their settled direction. */
+  settled?: readonly SettledValue[];
 }
 
 /** How far beyond a forecast temperature a conditional fact may reach, in °C. */
@@ -65,9 +73,10 @@ export function generateForecastFacts({
   locationId,
   series,
   forecast,
+  settled = [],
 }: ForecastFactsRequest): CandidateFact[] {
   return series.flatMap((source) => [
-    ...dayFacts(locationId, source, forecast, series),
+    ...dayFacts(locationId, source, forecast, series, settled),
     ...(source.measure === "rain"
       ? rainFacts(locationId, source, forecast.days)
       : []),
@@ -154,18 +163,50 @@ function dayFacts(
   source: Series,
   forecast: ForecastInput,
   allSeries: readonly Series[],
+  settled: readonly SettledValue[],
 ): CandidateFact[] {
   // Each day is compared with the forecast's earlier days too, as if they come true.
   const extended = forecastSeries(source, forecast, allSeries);
-  const facts = forecastDayFacts(locationId, extended, source.days.length);
-  if (source.measure === "rain") {
-    return [
-      ...facts,
-      ...rainChances(locationId, extended, source.days.length, forecast.days),
-    ];
+  const relevant = settled.filter((value) => value.measure === source.measure);
+  if (relevant.length === 0) {
+    return dayFactsFor(locationId, extended, source.days.length, forecast.days);
+  }
+  const directions: readonly Direction[] =
+    source.measure === "rain" ? ["highest"] : ["highest", "lowest"];
+  return directions.flatMap((direction) => {
+    const withRunning = withSettled(
+      extended,
+      source.days.length,
+      relevant,
+      direction,
+    );
+    return dayFactsFor(
+      locationId,
+      withRunning,
+      source.days.length,
+      forecast.days,
+      direction,
+    );
+  });
+}
+
+function dayFactsFor(
+  locationId: string,
+  extended: Series,
+  observedDays: number,
+  days: readonly ForecastDay[],
+  onlyDirection?: Direction,
+): CandidateFact[] {
+  const facts = forecastDayFacts(locationId, extended, observedDays).filter(
+    (fact) =>
+      fact.status === "forecast" &&
+      (onlyDirection === undefined || fact.direction === onlyDirection),
+  );
+  if (extended.measure === "rain") {
+    return [...facts, ...rainChances(locationId, extended, observedDays, days)];
   }
   // Changes and ranges move with two values, so the single-day 2 °C reach doesn't apply.
-  if (isChangeMeasure(source.measure) || source.measure === "range") {
+  if (isChangeMeasure(extended.measure) || extended.measure === "range") {
     return facts;
   }
   return facts.flatMap((fact) => {
@@ -189,6 +230,36 @@ function dayFacts(
       },
     ];
   });
+}
+
+/**
+ * Adds running values after the observed days when they match `direction` and are at
+ * least as extreme as any forecast for the same day.
+ */
+function withSettled(
+  extended: Series,
+  observedDays: number,
+  settled: readonly SettledValue[],
+  direction: Direction,
+): Series {
+  const relevant = settled.filter((value) => value.direction === direction);
+  if (relevant.length === 0) return extended;
+  const observed = extended.days.slice(0, observedDays);
+  const observedTo = observed.at(-1)?.date ?? "";
+  const forecastByDate = new Map(
+    extended.days.slice(observedDays).map((day) => [day.date, day]),
+  );
+  for (const { date, value } of relevant) {
+    if (date <= observedTo) continue;
+    const existing = forecastByDate.get(date);
+    if (existing === undefined || beats(value, existing.value, direction)) {
+      forecastByDate.set(date, { date, value, status: "partial" });
+    }
+  }
+  const days = [...forecastByDate.values()].toSorted((a, b) =>
+    a.date.localeCompare(b.date),
+  );
+  return { ...extended, days: [...observed, ...days] };
 }
 
 /** The facts about the days a series has from the forecast, after its observed ones. */

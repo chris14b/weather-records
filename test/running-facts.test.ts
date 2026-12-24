@@ -84,6 +84,62 @@ describe("generateCandidates", () => {
 
     expect(fact?.beatenBy).toBeNull();
   });
+
+  test("counts a running value as an earlier day for a later forecast in its settled direction", () => {
+    const min = series("minTemp", 20, { "2026-10-20": 14 }, yesterday);
+    const forecast = {
+      from: today,
+      days: [
+        {
+          date: today,
+          minTemp: null,
+          maxTemp: 25,
+          rainChance: 0,
+          rain50: null,
+          rain25: null,
+          iconCode: null,
+          precis: null,
+        },
+        {
+          date: tomorrow,
+          minTemp: 15,
+          maxTemp: 25,
+          rainChance: 0,
+          rain50: null,
+          rain25: null,
+          iconCode: null,
+          precis: null,
+        },
+      ],
+    };
+    const candidates = generateCandidates({
+      locationId: "test",
+      series: [min],
+      windowEnd: today,
+      forecast,
+      running: [runningValue("minTemp", 14.6, today)],
+    });
+    const coldest = candidates.find(
+      (fact) =>
+        fact.date === tomorrow &&
+        fact.status === "forecast" &&
+        fact.direction === "lowest" &&
+        fact.comparison === "all",
+    );
+    const warmest = candidates.find(
+      (fact) =>
+        fact.date === tomorrow &&
+        fact.status === "forecast" &&
+        fact.direction === "highest" &&
+        fact.comparison === "all",
+    );
+
+    expect(coldest).toMatchObject({
+      since: { date: today, value: 14.6 },
+      comparedSince: 1,
+    });
+    expect(warmest?.since?.date).not.toBe(today);
+  });
 });
 
 describe("generateRunningFacts", () => {
