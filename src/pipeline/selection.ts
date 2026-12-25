@@ -341,6 +341,8 @@ function endsBefore(a: Fact, b: Fact): number {
 function partOfDay(fact: Fact): number {
   if (fact.kind !== "record") return 2;
   if (fact.measure === "temp9am" || fact.measure === "relHum9am") return 1;
+  // A change in minimum is named by its date, not its night, so it sits above the night too.
+  if (fact.measure === "minTempChange") return 2;
   return overnightMeasures.has(fact.measure) ? 0 : 2;
 }
 
@@ -440,13 +442,14 @@ function sectionOf(daysAgo: number): Section | undefined {
   return daysAgo <= 30 ? "pastMonth" : undefined;
 }
 
-// A spell stands for the days and the weaker spells that overlap it, which would only repeat it.
+// A spell stands for the weaker spells that overlap it, which would only repeat it.
+// Single-day facts are kept alongside it, since a day's own extreme says something distinct.
 function isPartOfSpell(
   { fact, score }: ScoredFact,
   facts: readonly ScoredFact[],
   sectionFor: (fact: CandidateFact) => Section | undefined,
 ): boolean {
-  if (isCalendar(fact.period)) return false;
+  if (fact.period.kind !== "rolling") return false;
   return facts.some((spell) => {
     const section = sectionFor(spell.fact);
     const rule =
@@ -462,10 +465,8 @@ function isPartOfSpell(
       families[spell.fact.measure] === families[fact.measure] &&
       spell.fact.direction === fact.direction &&
       overlaps(spell.fact, fact) &&
-      (fact.period.kind === "day"
-        ? spell.score >= score
-        : spell.score > score ||
-          (spell.score === score && spell.fact.date > fact.date)) &&
+      (spell.score > score ||
+        (spell.score === score && spell.fact.date > fact.date)) &&
       rule !== undefined &&
       meetsMinimum(spell, rule.minimumScore, rule)
     );

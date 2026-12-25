@@ -26,14 +26,19 @@ const dayOfWeekMeasures: ReadonlySet<FactMeasure> = new Set([
 ]);
 
 // Within a year, a month, a season or a date has only itself to be compared with.
-const pastYearComparisons: readonly Comparison[] = ["all", "year"];
+// Day-to-day changes are already relative to the day before, and wind speed varies
+// little by calendar month, so slicing them by month, season or date manufactures
+// rare-sounding ranks for ordinary days.
+const allAndYearComparisons: readonly Comparison[] = ["all", "year"];
 
 /** Which days a measure's days are compared with. */
 export function comparisonsFor(
   measure: FactMeasure,
   pastYear = false,
 ): readonly Comparison[] {
-  if (pastYear) return pastYearComparisons;
+  if (pastYear || isChangeMeasure(measure) || measure === "wind") {
+    return allAndYearComparisons;
+  }
   return dayOfWeekMeasures.has(measure)
     ? [...comparisons, "dayOfWeek"]
     : comparisons;

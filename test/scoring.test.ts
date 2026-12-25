@@ -188,15 +188,32 @@ describe("scoreFact", () => {
     );
   });
 
-  test("scores a rolling stretch slightly lower than an equally rare single day", () => {
+  test("scores a rolling stretch the same as an equally rare single day", () => {
     const day = { rank: 1, compared: 5000 };
 
     expect(score({ ...day, period: { kind: "rolling", days: 3 } })).toBeCloseTo(
-      score(day) * 0.9,
+      score(day),
     );
     expect(score({ ...day, period: { kind: "rolling", days: 7 } })).toBeCloseTo(
-      score(day) * 0.9,
+      score(day),
     );
+  });
+
+  test("scales a month so far by its span in days, but leaves complete months on the years scale", () => {
+    const month = {
+      from: "2026-12-01",
+      date: "2026-12-25",
+      comparison: "month" as const,
+      rank: 1,
+      compared: 88,
+    };
+
+    expect(
+      score({ ...month, period: { kind: "month", toDate: true } }),
+    ).toBeCloseTo(Math.log(88 * 25));
+    expect(
+      score({ ...month, period: { kind: "month", toDate: false } }),
+    ).toBeCloseTo(Math.log(88));
   });
 
   test("doesn't shorten a rank for the year so far by the record's length", () => {

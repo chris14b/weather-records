@@ -436,13 +436,19 @@ describe("generateDailyFacts", () => {
     test("finds the 14.9°C drop in maximum on 2026-10-13", () => {
       const facts = factsFor(changeSeries(maxTemp), "2026-10-13", 1);
 
-      expect(find(facts, "2026-10-13", "month", "lowest")).toMatchObject({
+      expect(facts.map(({ comparison }) => comparison).toSorted()).toEqual([
+        "all",
+        "year",
+      ]);
+      expect(find(facts, "2026-10-13", "all", "lowest")).toMatchObject({
         measure: "maxTempChange",
         value: -14.9,
-        ties: 2,
-        since: { date: "2017-10-31", value: -14.9 },
       });
-      expect(find(facts, "2026-10-13", "calendarDate", "lowest").rank).toBe(1);
+      expect(find(facts, "2026-10-13", "year", "lowest")).toMatchObject({
+        measure: "maxTempChange",
+        value: -14.9,
+        rank: 3,
+      });
     });
   });
 });

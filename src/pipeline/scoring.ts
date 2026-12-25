@@ -65,10 +65,14 @@ const measureWeights: Record<FactMeasure, number> = {
 // unusual, as "the third biggest of the year" does.
 const changeSinceWeight = 0.8;
 
-// Rolling runs count every day in `compared` while collapsing consecutive end days into
-// one spell for `rank` and `ties`, which inflates their rank scores slightly above single
-// days. This keeps stretches from displacing equally rare single-day facts.
-const rollingWeight = 0.9;
+// Month-so-far facts compete directly against single days in Past month, so they are
+// scaled from years to comparable days (`daysBetween(from, date) + 1`). Other calendar
+// periods live in Past year and only compete with each other.
+function periodDays({ period, from, date }: CandidateFact): number {
+  return period.kind === "month" && period.toDate
+    ? daysBetween(from, date) + 1
+    : 1;
+}
 
 /** The year has six turning points in its daylight, so each comes about once in 61 days. */
 const daylightScore = Math.log(365.25 / 6);
@@ -100,8 +104,7 @@ export function scoreFact(fact: CandidateFact): ScoredFact {
     score:
       Math.max(rank, since) *
       comparisonWeights[fact.comparison] *
-      measureWeights[fact.measure] *
-      (fact.period.kind === "rolling" ? rollingWeight : 1),
+      measureWeights[fact.measure],
     lead: since > rank ? "since" : "rank",
   };
 }
@@ -117,7 +120,9 @@ function rankScore(fact: CandidateFact): number {
   if (atLeastAsExtreme > lowestRank) return 0;
   // The missing days might hold values that beat it, so a rank is only as good as its coverage.
   return (
-    Math.log(compared / atLeastAsExtreme) * recordWeight(fact) * coverage(fact)
+    Math.log((compared * periodDays(fact)) / atLeastAsExtreme) *
+    recordWeight(fact) *
+    coverage(fact)
   );
 }
 
@@ -138,16 +143,9 @@ function recordWeight({
   return Math.min(1, Math.cbrt(share));
 }
 
-// The year's since is always the same day as the since among all days, when it has one.
-function sinceScore({
-  comparison,
-  since,
-  gaps,
-  comparedSince,
-  date,
-  period,
-  measure,
-}: CandidateFact): number {
+function sinceScore(fact: CandidateFact): number {
+  const { comparison, since, gaps, comparedSince, date, period, measure } =
+    fact;
   if (since === null || comparison === "year") return 0;
   // A gap after the since day might hold a day that matched or beat this one.
   if (gaps.some(({ to }) => to > since.date)) return 0;
@@ -162,7 +160,8 @@ function sinceScore({
   // "The wettest Saturday since 31 October" is only a week.
   if (comparison === "dayOfWeek" && since.date >= addDays(date, -364)) return 0;
   return (
-    Math.log(comparedSince) * (isChangeMeasure(measure) ? changeSinceWeight : 1)
+    Math.log(comparedSince * periodDays(fact)) *
+    (isChangeMeasure(measure) ? changeSinceWeight : 1)
   );
 }
 
