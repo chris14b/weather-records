@@ -12,9 +12,12 @@ import { addDays, sydneyDate } from "./dates.ts";
 import { daylightAround } from "./daylight-facts.ts";
 import { forecastStart } from "./forecast-facts.ts";
 import {
+  forecastMaxSchema,
   forecastRainSchema,
   parseForecast,
+  savedForecastMax,
   savedForecastRain,
+  withSavedMax,
   withSavedRain,
 } from "./forecast.ts";
 import { type Ftp, withDownloadCache } from "./ftp.ts";
@@ -134,17 +137,22 @@ async function buildLocationFacts({
   });
   const parsed = parseForecast(feeds.forecast, location.forecastArea);
   const { issuedAt } = parsed;
-  const forecastRainPath = join(
-    dirs.forecastRain,
-    `${currentStation(location).station}.csv`,
-  );
+  const station = currentStation(location).station;
+  const forecastRainPath = join(dirs.forecastRain, `${station}.csv`);
   const savedRain = mergeRows(
     forecastRainSchema,
     await readSavedRows(forecastRainPath, forecastRainSchema),
     savedForecastRain(parsed.days),
   ).filter(({ date }) => date >= today);
   await writeSavedRows(forecastRainPath, forecastRainSchema, savedRain);
-  const days = withSavedRain(parsed.days, savedRain);
+  const forecastMaxPath = join(dirs.forecastMax, `${station}.csv`);
+  const savedMax = mergeRows(
+    forecastMaxSchema,
+    await readSavedRows(forecastMaxPath, forecastMaxSchema),
+    savedForecastMax(parsed.days),
+  ).filter(({ date }) => date >= today);
+  await writeSavedRows(forecastMaxPath, forecastMaxSchema, savedMax);
+  const days = withSavedMax(withSavedRain(parsed.days, savedRain), savedMax);
   if (log !== undefined) {
     const obsAt = parseObservationTime(feeds.observations, location);
     const latestDaily = daily.at(-1)?.date ?? "none";

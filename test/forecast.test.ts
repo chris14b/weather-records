@@ -3,7 +3,9 @@ import { locations, type Location } from "../src/shared/locations.ts";
 import {
   type ForecastDay,
   parseForecast,
+  savedForecastMax,
   savedForecastRain,
+  withSavedMax,
   withSavedRain,
 } from "../src/pipeline/forecast.ts";
 import { fixture } from "./live-feeds.ts";
@@ -196,6 +198,39 @@ describe("savedForecastRain and withSavedRain", () => {
         rain25: 90,
       }),
       forecastDay({ date: "2026-12-27", rainChance: 30 }),
+    ]);
+  });
+});
+
+describe("savedForecastMax and withSavedMax", () => {
+  test("extracts only days with a maximum temperature", () => {
+    const days = [
+      forecastDay({ date: "2026-12-25", maxTemp: null }),
+      forecastDay({ date: "2026-12-26", maxTemp: 24 }),
+      forecastDay({ date: "2026-12-27", maxTemp: 0 }),
+    ];
+
+    expect(savedForecastMax(days)).toEqual([
+      { date: "2026-12-26", maxTemp: 24 },
+      { date: "2026-12-27", maxTemp: 0 },
+    ]);
+  });
+
+  test("fills in a missing maximum from the saved value for that date", () => {
+    const days = [
+      forecastDay({ date: "2026-12-25", maxTemp: null }),
+      forecastDay({ date: "2026-12-26", maxTemp: 25 }),
+      forecastDay({ date: "2026-12-27", maxTemp: null }),
+    ];
+    const saved = [
+      { date: "2026-12-25", maxTemp: 20 },
+      { date: "2026-12-26", maxTemp: 22 },
+    ];
+
+    expect(withSavedMax(days, saved)).toEqual([
+      forecastDay({ date: "2026-12-25", maxTemp: 20 }),
+      forecastDay({ date: "2026-12-26", maxTemp: 25 }),
+      forecastDay({ date: "2026-12-27", maxTemp: null }),
     ]);
   });
 });

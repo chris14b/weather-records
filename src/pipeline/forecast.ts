@@ -217,3 +217,36 @@ export function withSavedRain(
     return { ...day, rain50: fallback.rain50, rain25: fallback.rain25 };
   });
 }
+
+/**
+ * The last maximum temperature BOM published for each forecast day, in °C.
+ * Used when BOM's afternoon issue omits `air_temperature_maximum` from today's forecast.
+ */
+export const forecastMaxSchema = {
+  maxTemp: "number",
+} as const;
+
+export type SavedForecastMax = SavedRow<typeof forecastMaxSchema>;
+
+/** The forecast days that carry a maximum temperature, to save for later runs. */
+export function savedForecastMax(
+  days: readonly ForecastDay[],
+): SavedForecastMax[] {
+  return days.flatMap(({ date, maxTemp }) =>
+    maxTemp !== null ? [{ date, maxTemp }] : [],
+  );
+}
+
+/** Fills in a missing forecast maximum from the last one saved for that date. */
+export function withSavedMax(
+  days: readonly ForecastDay[],
+  saved: readonly SavedForecastMax[],
+): ForecastDay[] {
+  const byDate = new Map(saved.map((row) => [row.date, row]));
+  return days.map((day) => {
+    if (day.maxTemp !== null) return day;
+    const fallback = byDate.get(day.date);
+    if (fallback === undefined || fallback.maxTemp === null) return day;
+    return { ...day, maxTemp: fallback.maxTemp };
+  });
+}

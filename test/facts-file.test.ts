@@ -71,6 +71,7 @@ beforeEach(async () => {
     readings: join(root, "recent/readings"),
     gusts: join(root, "recent/gusts"),
     forecastRain: join(root, "recent/forecast-rain"),
+    forecastMax: join(root, "recent/forecast-max"),
     ftpHistory: join(root, "ftp-history"),
   };
   await cp(dataDirs.ftpHistory, dirs.ftpHistory, { recursive: true });
@@ -130,6 +131,7 @@ describe("buildFactsFile", () => {
     expect(Object.keys(await savedFiles(root)).sort()).toEqual(
       [
         ...history,
+        "recent/forecast-max/066214.csv",
         "recent/forecast-rain/066214.csv",
         "recent/readings/066214.csv",
         "recent/snapshots/066214.csv",
