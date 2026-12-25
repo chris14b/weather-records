@@ -46,7 +46,7 @@ const measureWeights: Record<FactMeasure, number> = {
   rain: 1,
   range: 0.75,
   wind: 0.9,
-  gust: 0.9,
+  gust: 0.8,
   solar: 0.9,
   minRelHum: 0.85,
   maxRelHum: 0.8,

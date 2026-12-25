@@ -232,7 +232,7 @@ describe("scoreFact", () => {
       pastYear: true as const,
     };
 
-    expect(score(gust)).toBeCloseTo(Math.log(330) * 0.9);
+    expect(score(gust)).toBeCloseTo(Math.log(330) * 0.8);
   });
 
   test("scores a rank lower in a past-year series with less than a year to compare", () => {
