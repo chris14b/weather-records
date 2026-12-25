@@ -12,6 +12,7 @@ A static website that shows obscure weather records for the current and recent w
 - File names in `docs/` are lowercase. Only `AGENTS.md`, `CLAUDE.md` and `README.md` are capitalised, because tools look for those names. Keep `AGENTS.md` under 24 KB (Antigravity's per-file rule limit); move longer settled details into [docs/decisions.md](docs/decisions.md).
 - When a change affects the UI, leave the dev server running when you finish, so the user can explore it themselves: run `npm run build:data` if `facts.json` is stale, start the dev server (`npm run dev -- --port 5173 --strictPort`, or the `site` server from `.claude/launch.json` in Claude), and give the address, `http://localhost:5173/weather-records/`. Don't stop it, and don't make the user ask.
 - When a task is finished, ask the user whether to commit it. One commit per task keeps the history readable.
+- The 2-hourly deploy runs commit `data/recent/` to `main`. Run `git pull --rebase` before starting work that inspects recent data, and before pushing.
 - Git uses the personal account `chris14b` (GitHub: `chris14b/weather-records`), set in this repository's own git config. Never use `gh` here or change any global git config: both belong to the work account.
 
 ## Stack
